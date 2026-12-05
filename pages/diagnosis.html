@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagnosis – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">🔬 Diagnosis Dokter</div>
+      <div class="page-subtitle">Pencatatan diagnosis berdasarkan ICD-10</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">➕ Tambah Diagnosis</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Cari pasien, kode ICD, atau nama diagnosis..." oninput="renderTable()">
+          </div>
+          <select class="form-control" id="filterTipe" onchange="renderTable()" style="width:150px">
+            <option value="">Semua Tipe</option>
+            <option>Utama</option><option>Penyerta</option><option>Komplikasi</option>
+          </select>
+          <input type="date" class="form-control" id="filterDate" onchange="renderTable()" style="width:160px">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔬 Data Diagnosis</span>
+        <span class="text-sm text-muted" id="totalCount"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th>Tanggal</th><th>Pasien</th><th>Kode ICD-10</th><th>Nama Diagnosis</th>
+              <th>Tipe</th><th>Dokter</th><th>Catatan</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="padding:16px 22px;border-top:1px solid var(--border)">
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Tambah Diagnosis</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Pasien *</label>
+          <select class="form-control" id="fPasien" onchange="loadKunjungan()">
+            <option value="">-- Pilih Pasien --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kunjungan</label>
+          <select class="form-control" id="fKunjungan">
+            <option value="">-- Pilih Kunjungan --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal *</label>
+          <input type="date" class="form-control" id="fTanggal">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Kode ICD-10</label>
+          <input class="form-control" id="fKodeICD" placeholder="Contoh: J18.9" oninput="suggestICD(this.value)">
+          <div id="icdSuggest" style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);position:absolute;z-index:100;width:280px;display:none;max-height:180px;overflow-y:auto"></div>
+        </div>
+        <div class="form-group" style="flex:2">
+          <label class="form-label">Nama Diagnosis *</label>
+          <input class="form-control" id="fNamaDiagnosis" placeholder="Nama/deskripsi diagnosis">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tipe Diagnosis</label>
+          <select class="form-control" id="fTipe">
+            <option>Utama</option><option>Penyerta</option><option>Komplikasi</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dokter</label>
+          <select class="form-control" id="fDokter">
+            <option>dr. Andi Wijaya, Sp.PD</option>
+            <option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option>
+            <option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option>
+            <option>dr. Fajar Nugroho, Sp.S</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan Klinis</label>
+        <textarea class="form-control" id="fCatatan" placeholder="Catatan tambahan dari dokter..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveDiagnosis()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  let currentPage = 1;
+  const PER_PAGE = 10;
+  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+
+  // ICD-10 quick suggestions
+  const ICD10 = [
+    ['J11.1','Influenza dengan manifestasi pernapasan lain'],
+    ['J18.9','Pneumonia, tidak dijelaskan'],
+    ['I10','Hipertensi esensial (primer)'],
+    ['I25.1','Penyakit jantung aterosklerotik'],
+    ['E11','Diabetes mellitus tipe 2'],
+    ['E10','Diabetes mellitus tipe 1'],
+    ['J45.9','Asma, tidak dijelaskan'],
+    ['K29.7','Gastritis, tidak dijelaskan'],
+    ['M54.5','Nyeri punggung bawah'],
+    ['R51','Sakit kepala'],
+    ['A09','Diare dan gastroenteritis infeksius'],
+    ['B15','Hepatitis A akut'],
+    ['N39.0','Infeksi saluran kemih, lokasi tidak dijelaskan'],
+    ['J06.9','Infeksi saluran pernapasan atas akut, tidak dijelaskan'],
+    ['I21.9','Infark miokard akut, tidak dijelaskan'],
+    ['G43.9','Migrain, tidak dijelaskan'],
+    ['F32.9','Episode depresi, tidak dijelaskan'],
+    ['L50.9','Urtikaria, tidak dijelaskan'],
+    ['C34.9','Neoplasma ganas bronkus dan paru'],
+    ['Z96.1','Kehadiran lensa buatan intraokular'],
+  ];
+
+  function suggestICD(val) {
+    const box = document.getElementById('icdSuggest');
+    if (!val || val.length < 1) { box.style.display = 'none'; return; }
+    const matches = ICD10.filter(([k,n]) => k.toLowerCase().includes(val.toLowerCase()) || n.toLowerCase().includes(val.toLowerCase())).slice(0,8);
+    if (!matches.length) { box.style.display = 'none'; return; }
+    box.innerHTML = matches.map(([k,n]) => `<div onclick="selectICD('${k}','${n}')" style="padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #f1f5f9" onmouseover="this.style.background='#f0f4f8'" onmouseout="this.style.background=''">
+      <strong>${k}</strong> – ${n}
+    </div>`).join('');
+    box.style.display = 'block';
+  }
+
+  function selectICD(kode, nama) {
+    document.getElementById('fKodeICD').value = kode;
+    document.getElementById('fNamaDiagnosis').value = nama;
+    document.getElementById('icdSuggest').style.display = 'none';
+  }
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#fKodeICD')) document.getElementById('icdSuggest').style.display = 'none';
+  });
+
+  function populatePasien() {
+    const sel = document.getElementById('fPasien');
+    sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
+      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+  }
+
+  function loadKunjungan() {
+    const pid = document.getElementById('fPasien').value;
+    const sel = document.getElementById('fKunjungan');
+    sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
+      DB.getKunjungan().filter(k => k.pasienId === pid)
+        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli}</option>`).join('');
+  }
+
+  function getFiltered() {
+    const q  = document.getElementById('searchInput').value.toLowerCase();
+    const tp = document.getElementById('filterTipe').value;
+    const dt = document.getElementById('filterDate').value;
+    return DB.getDiagnosis().filter(d => {
+      const p = DB.findPasien(d.pasienId);
+      return (!q || p?.nama?.toLowerCase().includes(q) || d.kodeICD?.toLowerCase().includes(q) || d.namaDiagnosis?.toLowerCase().includes(q))
+          && (!tp || d.tipeDiagnosis === tp)
+          && (!dt || d.tanggal === dt);
+    }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function renderTable() {
+    const data = getFiltered();
+    const totalPages = Math.ceil(data.length / PER_PAGE) || 1;
+    if (currentPage > totalPages) currentPage = 1;
+    const page = data.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+    document.getElementById('totalCount').textContent = `${data.length} data`;
+
+    const tbody = document.getElementById('tableBody');
+    if (!page.length) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🔬</div><h3>Belum ada data diagnosis</h3></div></td></tr>`;
+    } else {
+      tbody.innerHTML = page.map(d => {
+        const p = DB.findPasien(d.pasienId);
+        const tipeColor = d.tipeDiagnosis==='Utama'?'badge-danger':d.tipeDiagnosis==='Penyerta'?'badge-warning':'badge-purple';
+        return `<tr>
+          <td class="text-sm">${formatDate(d.tanggal)}</td>
+          <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
+          <td><span class="badge badge-purple">${d.kodeICD||'-'}</span></td>
+          <td style="font-weight:500;max-width:200px">${d.namaDiagnosis||'-'}</td>
+          <td><span class="badge ${tipeColor}">${d.tipeDiagnosis||'-'}</span></td>
+          <td class="text-sm">${d.dokter||'-'}</td>
+          <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.catatan||'-'}</td>
+          <td><div class="d-flex gap-8">
+            <button class="btn btn-warning btn-sm" onclick="editDiagnosis('${d.id}')">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="hapus('${d.id}')">🗑</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    const pg = document.getElementById('pagination');
+    pg.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = `page-btn${i===currentPage?' active':''}`;
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; renderTable(); };
+      pg.appendChild(btn);
+    }
+  }
+
+  function openModal() {
+    populatePasien();
+    document.getElementById('modalTitle').textContent = 'Tambah Diagnosis';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+    document.getElementById('editId').value = '';
+  }
+
+  function saveDiagnosis() {
+    const pid = document.getElementById('fPasien').value;
+    const nama = document.getElementById('fNamaDiagnosis').value.trim();
+    if (!pid || !nama) { showToast('Pasien dan diagnosis wajib diisi!', 'danger'); return; }
+    const data = {
+      pasienId: pid,
+      kunjunganId: document.getElementById('fKunjungan').value,
+      tanggal: document.getElementById('fTanggal').value,
+      kodeICD: document.getElementById('fKodeICD').value,
+      namaDiagnosis: nama,
+      tipeDiagnosis: document.getElementById('fTipe').value,
+      dokter: document.getElementById('fDokter').value,
+      catatan: document.getElementById('fCatatan').value,
+    };
+    const editId = document.getElementById('editId').value;
+    if (editId) { DB.updateDiagnosis(editId, data); showToast('Diagnosis diperbarui!'); }
+    else { DB.addDiagnosis(data); showToast('Diagnosis berhasil disimpan!'); }
+    closeModal();
+    renderTable();
+  }
+
+  function editDiagnosis(id) {
+    populatePasien();
+    const d = DB.getDiagnosis().find(x => x.id === id);
+    if (!d) return;
+    document.getElementById('editId').value = d.id;
+    document.getElementById('fPasien').value = d.pasienId; loadKunjungan();
+    document.getElementById('fKunjungan').value = d.kunjunganId;
+    document.getElementById('fTanggal').value = d.tanggal;
+    document.getElementById('fKodeICD').value = d.kodeICD;
+    document.getElementById('fNamaDiagnosis').value = d.namaDiagnosis;
+    document.getElementById('fTipe').value = d.tipeDiagnosis;
+    document.getElementById('fDokter').value = d.dokter;
+    document.getElementById('fCatatan').value = d.catatan;
+    document.getElementById('modalTitle').textContent = 'Edit Diagnosis';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function hapus(id) {
+    confirmDelete('Hapus data diagnosis ini?', () => {
+      DB.deleteDiagnosis(id); showToast('Dihapus.', 'danger'); renderTable();
+    });
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
