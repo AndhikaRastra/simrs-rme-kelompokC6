@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riwayat Medis Pasien – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .patient-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      justify-content: space-between;
+    }
+    .patient-banner-left { display: flex; align-items: center; gap: 16px; }
+    .patient-banner h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .patient-banner-meta { font-size: 12.5px; color: rgba(255,255,255,0.75); display: flex; flex-wrap: wrap; gap: 12px; }
+    .patient-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .timeline { position: relative; padding-left: 28px; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 10px; top: 6px; bottom: 6px;
+      width: 3px;
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    .timeline-item { position: relative; margin-bottom: 24px; }
+    .timeline-dot {
+      position: absolute;
+      left: -25px; top: 18px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .timeline-dot.done { background: var(--success); box-shadow: 0 0 0 2px var(--success); }
+    .timeline-dot.warn { background: var(--warning); box-shadow: 0 0 0 2px var(--warning); }
+
+    .tl-section {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+    .tl-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .vital-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .vital-chip {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">📜 Riwayat Medis Pasien</div>
+      <div class="page-subtitle">Timeline lengkap pelayanan pasien dari kunjungan hingga resume medis</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-secondary" onclick="window.print()">🖨️ Cetak Riwayat</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <!-- Pilih Pasien -->
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:center">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="filterPasienInput" placeholder="Filter nama / No. RM..." oninput="populatePasienSelect()">
+          </div>
+          <select class="form-control" id="selectPasien" onchange="renderTimeline()">
+            <option value="">-- Pilih Pasien untuk Melihat Timeline --</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="timelineContainer">
+      <div class="card">
+        <div class="card-body">
+          <div class="empty-state">
+            <div class="empty-icon">📜</div>
+            <h3>Pilih Pasien Terlebih Dahulu</h3>
+            <p>Pilih pasien di atas untuk melihat kronologi lengkap kunjungan, pemeriksaan, diagnosis, tindakan, resep obat, dan resume medis.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  function populatePasienSelect(keepSelected = true) {
+    const sel = document.getElementById('selectPasien');
+    const prev = keepSelected ? sel.value : '';
+    const q = document.getElementById('filterPasienInput').value.toLowerCase();
+    const list = DB.getPasien().filter(p =>
+      !q || p.nama?.toLowerCase().includes(q) || p.noRM?.toLowerCase().includes(q)
+    );
+    sel.innerHTML = '<option value="">-- Pilih Pasien untuk Melihat Timeline --</option>' +
+      list.map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+    if (prev && list.some(p => p.id === prev)) sel.value = prev;
+  }
+
+  function renderTimeline() {
+    const pid = document.getElementById('selectPasien').value;
+    const container = document.getElementById('timelineContainer');
+    if (!pid) {
+      container.innerHTML = `<div class="card"><div class="card-body"><div class="empty-state">
+        <div class="empty-icon">📜</div><h3>Pilih Pasien Terlebih Dahulu</h3>
+        <p>Pilih pasien di atas untuk melihat timeline rekam medis lengkap.</p>
+      </div></div></div>`;
+      return;
+    }
+
+    const p = DB.findPasien(pid);
+    if (!p) return;
+
+    const kunjungans   = DB.getKunjungan().filter(k => k.pasienId === pid).sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal));
+    const pemeriksaans = DB.getPemeriksaan().filter(x => x.pasienId === pid);
+    const diagnosiss   = DB.getDiagnosis().filter(d => d.pasienId === pid);
+    const tindakans    = DB.getTindakan().filter(t => t.pasienId === pid);
+    const reseps       = DB.getResep().filter(r => r.pasienId === pid);
+    const resumes      = DB.getResume().filter(r => r.pasienId === pid);
+
+    const hasAlergi = p.alergi && p.alergi !== '-';
+
+    let html = `
+      <div class="patient-banner">
+        <div class="patient-banner-left">
+          <div class="avatar" style="background:${avatarColor(p.nama)};width:64px;height:64px;font-size:22px">${getInitials(p.nama)}</div>
+          <div>
+            <h2>${p.nama} <span class="badge badge-info" style="font-size:12px;vertical-align:middle">${p.noRM}</span></h2>
+            <div class="patient-banner-meta">
+              <span>🪪 NIK: ${p.nik||'-'}</span>
+              <span>🎂 ${formatDate(p.tanggalLahir)} (${calcAge(p.tanggalLahir)})</span>
+              <span>⚧ ${p.jenisKelamin||'-'}</span>
+              <span>🩸 Gol. ${p.golonganDarah||'-'}</span>
+              <span>📞 ${p.noTelp||'-'}</span>
+            </div>
+            ${hasAlergi ? `<div style="margin-top:8px"><span class="badge badge-danger">⚠ Alergi: ${p.alergi}</span></div>` : ''}
+            ${p.catatanKhusus ? `<div style="margin-top:6px;font-size:12px;color:#cbd5e1">📝 Catatan: ${p.catatanKhusus}</div>` : ''}
+          </div>
+        </div>
+        <div class="patient-actions">
+          <button class="btn btn-primary btn-sm" onclick="navigate('kunjungan.html',{pasienId:'${p.id}'})">➕ Kunjungan</button>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('pemeriksaan.html',{pasienId:'${p.id}'})">🩺 Periksa</button>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('diagnosis.html',{pasienId:'${p.id}'})">🔬 Diagnosis</button>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('tindakan.html',{pasienId:'${p.id}'})">💊 Tindakan</button>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('resep.html',{pasienId:'${p.id}'})">📝 Resep</button>
+          <button class="btn btn-success btn-sm" onclick="navigate('resume.html',{pasienId:'${p.id}'})">📄 Resume</button>
+        </div>
+      </div>
+
+      <div class="stats-grid mb-24">
+        <div class="stat-card"><div class="stat-icon blue">📋</div><div><div class="stat-value">${kunjungans.length}</div><div class="stat-label">Kunjungan</div></div></div>
+        <div class="stat-card"><div class="stat-icon teal">🩺</div><div><div class="stat-value">${pemeriksaans.length}</div><div class="stat-label">Pemeriksaan</div></div></div>
+        <div class="stat-card"><div class="stat-icon purple">🔬</div><div><div class="stat-value">${diagnosiss.length}</div><div class="stat-label">Diagnosis</div></div></div>
+        <div class="stat-card"><div class="stat-icon orange">💊</div><div><div class="stat-value">${tindakans.length}</div><div class="stat-label">Tindakan</div></div></div>
+        <div class="stat-card"><div class="stat-icon red">📝</div><div><div class="stat-value">${reseps.length}</div><div class="stat-label">Resep Obat</div></div></div>
+        <div class="stat-card"><div class="stat-icon green">📄</div><div><div class="stat-value">${resumes.length}</div><div class="stat-label">Resume Medis</div></div></div>
+      </div>
+    `;
+
+    if (!kunjungans.length && !pemeriksaans.length && !diagnosiss.length && !tindakans.length && !reseps.length && !resumes.length) {
+      html += `<div class="card"><div class="card-body"><div class="empty-state">
+        <div class="empty-icon">📂</div>
+        <h3>Belum Ada Catatan Medis</h3>
+        <p>Mulai dengan mendaftarkan kunjungan atau pemeriksaan untuk pasien ini.</p>
+      </div></div></div>`;
+      container.innerHTML = html;
+      return;
+    }
+
+    html += `<div class="timeline">`;
+
+    kunjungans.forEach(k => {
+      const kPems  = pemeriksaans.filter(x => x.kunjunganId === k.id);
+      const kDiags = diagnosiss.filter(d => d.kunjunganId === k.id);
+      const kTinds = tindakans.filter(t => t.kunjunganId === k.id);
+      const kResps = reseps.filter(r => r.kunjunganId === k.id);
+      const kResms = resumes.filter(r => r.kunjunganId === k.id);
+      const dotCls = k.status === 'Selesai' ? 'done' : k.status === 'Dalam Pemeriksaan' ? 'warn' : '';
+      const sBadge = k.status === 'Selesai' ? 'badge-success' : k.status === 'Dalam Pemeriksaan' ? 'badge-warning' : 'badge-info';
+
+      html += `
+        <div class="timeline-item">
+          <div class="timeline-dot ${dotCls}"></div>
+          <div class="card">
+            <div class="card-header" style="flex-wrap:wrap;gap:10px">
+              <div>
+                <span class="card-title">📋 ${k.poli} <span class="badge ${sBadge}">${k.status}</span></span>
+                <div class="text-sm text-muted" style="margin-top:4px">📅 ${formatDate(k.tanggal)} · 👨‍⚕️ ${k.dokter} · 💳 ${k.caraBayar||'-'}</div>
+              </div>
+              <div class="d-flex gap-8" style="flex-wrap:wrap">
+                <button class="btn btn-secondary btn-sm" onclick="navigate('pemeriksaan.html',{pasienId:'${p.id}',kunjunganId:'${k.id}'})">+ Periksa</button>
+                <button class="btn btn-secondary btn-sm" onclick="navigate('diagnosis.html',{pasienId:'${p.id}',kunjunganId:'${k.id}'})">+ Diagnosis</button>
+                <button class="btn btn-secondary btn-sm" onclick="navigate('tindakan.html',{pasienId:'${p.id}',kunjunganId:'${k.id}'})">+ Tindakan</button>
+                <button class="btn btn-secondary btn-sm" onclick="navigate('resep.html',{pasienId:'${p.id}',kunjunganId:'${k.id}'})">+ Resep</button>
+                <button class="btn btn-primary btn-sm" onclick="navigate('resume.html',{pasienId:'${p.id}',kunjunganId:'${k.id}'})">+ Resume</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div style="font-size:13.5px"><strong>Keluhan Utama:</strong> ${k.keluhan||'-'}</div>
+
+              ${kPems.length ? `<div class="tl-section">
+                <div class="tl-section-title"><span>🩺 Pemeriksaan & Tanda Vital</span></div>
+                ${kPems.map(pe => `
+                  <div class="vital-chips mb-8">
+                    <span class="vital-chip">🫀 TD: <strong>${pe.tekananDarah||'-'}</strong> mmHg</span>
+                    <span class="vital-chip">💓 Nadi: <strong>${pe.nadi||'-'}</strong> x/mnt</span>
+                    <span class="vital-chip">🌡️ Suhu: <strong>${pe.suhu||'-'}</strong> °C</span>
+                    <span class="vital-chip">🫁 RR: <strong>${pe.respirasiRate||'-'}</strong> x/mnt</span>
+                    <span class="vital-chip">🩸 SpO₂: <strong>${pe.saturasi||'-'}</strong>%</span>
+                    <span class="vital-chip">⚖️ BB/TB: <strong>${pe.beratBadan||'-'}</strong>kg / <strong>${pe.tinggiBadan||'-'}</strong>cm</span>
+                  </div>
+                  <div class="text-sm"><strong>Fisik:</strong> ${pe.pemeriksaanFisik||'-'}</div>
+                `).join('<hr style="margin:10px 0;border:none;border-top:1px dashed #cbd5e1">')}
+              </div>` : ''}
+
+              ${kDiags.length ? `<div class="tl-section">
+                <div class="tl-section-title"><span>🔬 Diagnosis Dokter</span></div>
+                ${kDiags.map(d => `<div style="margin-bottom:4px;font-size:13px">
+                  <span class="badge badge-purple">${d.kodeICD||'-'}</span>
+                  <strong style="margin-left:6px">${d.namaDiagnosis}</strong>
+                  <span class="badge ${d.tipeDiagnosis==='Utama'?'badge-danger':'badge-warning'}" style="margin-left:6px">${d.tipeDiagnosis}</span>
+                  ${d.catatan ? `<div class="text-sm text-muted" style="margin-top:2px">${d.catatan}</div>` : ''}
+                </div>`).join('')}
+              </div>` : ''}
+
+              ${kTinds.length ? `<div class="tl-section">
+                <div class="tl-section-title"><span>💊 Tindakan Medis</span></div>
+                ${kTinds.map(t => `<div style="margin-bottom:4px;font-size:13px">
+                  <strong>${t.namaTindakan}</strong>
+                  <span class="badge badge-teal" style="margin-left:6px">${t.kategori}</span>
+                  <span class="badge badge-gray" style="margin-left:4px">${t.status}</span>
+                  ${t.keterangan ? `<div class="text-sm text-muted">${t.keterangan}</div>` : ''}
+                </div>`).join('')}
+              </div>` : ''}
+
+              ${kResps.length ? `<div class="tl-section">
+                <div class="tl-section-title"><span>📝 Resep Obat (E-Resep)</span></div>
+                ${kResps.map(rx => `<div style="margin-bottom:4px;font-size:13px">
+                  <strong>${rx.namaObat}</strong> (${rx.jumlah}) — <em>${rx.aturanPakai}</em>
+                  <span class="badge badge-info" style="margin-left:6px">${rx.status}</span>
+                </div>`).join('')}
+              </div>` : ''}
+
+              ${kResms.length ? `<div class="tl-section" style="background:#ecfdf5;border-color:#a7f3d0">
+                <div class="tl-section-title" style="color:#065f46"><span>📄 Resume Medis</span></div>
+                ${kResms.map(rm => `<div style="font-size:13px">
+                  <div><strong>Status Pulang:</strong> <span class="badge badge-success">${rm.statusPulang}</span></div>
+                  <div style="margin-top:4px"><strong>Kondisi Keluar:</strong> ${rm.kondisiKeluar||'-'}</div>
+                  <div style="margin-top:4px"><strong>Instruksi Pulang:</strong> ${rm.instruksiPulang||'-'}</div>
+                </div>`).join('')}
+              </div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    // Catatan yang belum terhubung ke kunjungan tertentu
+    const unlinkedPems  = pemeriksaans.filter(x => !x.kunjunganId);
+    const unlinkedDiags = diagnosiss.filter(d => !d.kunjunganId);
+    const unlinkedTinds = tindakans.filter(t => !t.kunjunganId);
+    const unlinkedResps = reseps.filter(r => !r.kunjunganId);
+    const unlinkedResms = resumes.filter(r => !r.kunjunganId);
+    if (unlinkedPems.length || unlinkedDiags.length || unlinkedTinds.length || unlinkedResps.length || unlinkedResms.length) {
+      html += `
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">📌 Catatan Medis Mandiri (Tanpa Link Kunjungan)</span></div>
+            <div class="card-body">
+              ${unlinkedPems.map(pe => `<div class="text-sm mb-8">🩺 <strong>${formatDate(pe.tanggal)}</strong> — TD ${pe.tekananDarah||'-'}, Nadi ${pe.nadi||'-'}, Suhu ${pe.suhu||'-'}°C</div>`).join('')}
+              ${unlinkedDiags.map(d => `<div class="text-sm mb-8">🔬 <strong>${formatDate(d.tanggal)}</strong> — [${d.kodeICD||'-'}] ${d.namaDiagnosis}</div>`).join('')}
+              ${unlinkedTinds.map(t => `<div class="text-sm mb-8">💊 <strong>${formatDate(t.tanggal)}</strong> — ${t.namaTindakan} (${t.kategori})</div>`).join('')}
+              ${unlinkedResps.map(r => `<div class="text-sm mb-8">📝 <strong>${formatDate(r.tanggal)}</strong> — ${r.namaObat} (${r.aturanPakai})</div>`).join('')}
+              ${unlinkedResms.map(r => `<div class="text-sm mb-8">📄 <strong>${formatDate(r.tanggal)}</strong> — Resume: ${r.statusPulang}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    html += `</div>`;
+    container.innerHTML = html;
+  }
+
+  populatePasienSelect(false);
+
+  // Auto-select dari query ?pasienId=...
+  (function initFromQuery() {
+    const params = getParams();
+    if (params.pasienId) {
+      document.getElementById('selectPasien').value = params.pasienId;
+      renderTimeline();
+    }
+  })();
+</script>
+</body>
+</html>
