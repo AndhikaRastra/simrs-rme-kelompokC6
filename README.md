@@ -1,13 +1,13 @@
 # 🏥 SIMRS – Rekam Medis Elektronik (RME)
 
 > **Sistem Informasi Manajemen Rumah Sakit – Modul Rekam Medis Elektronik**  
-> Dibuat untuk memenuhi tugas EAS mata kuliah Sistem Informasi
+> Proyek EAS Mata Kuliah Sistem Informasi — **Kelompok C6**
 
 ---
 
-## 👥 Kelompok C6
+## 👥 Anggota Kelompok C6
 
-| Nama | NRP | Role |
+| Nama | NRP | Peran |
 |------|-----|------|
 | Andhika Rastra Negara | 5049231115 | Frontend & Core Logic |
 | MR Hasina Bibi Husen | 5049231058 | Frontend & Modul Kunjungan |
@@ -19,24 +19,30 @@
 
 ## 📌 Deskripsi Aplikasi
 
-Aplikasi **SIMRS Modul Rekam Medis Elektronik (RME)** adalah sistem berbasis web untuk mengelola data rekam medis pasien di rumah sakit secara digital. Aplikasi mencakup seluruh alur pelayanan pasien mulai dari pendaftaran hingga pembuatan resume medis.
+Aplikasi **SIMRS – Modul Rekam Medis Elektronik (RME)** adalah aplikasi web untuk mengelola proses pencatatan rekam medis pasien di rumah sakit secara digital. Sistem ini mencakup alur pelayanan pasien secara menyeluruh mulai dari pendaftaran pasien, registrasi kunjungan, pemeriksaan tanda vital, diagnosis dokter berbasis ICD-10, tindakan medis, peresepan obat (E-Resep), timeline riwayat medis, hingga pencetakan resume medis pasien.
+
+---
+
+## 🔄 Alur Pelayanan di Aplikasi
+
+1. **Login Petugas** — Masuk sesuai peran (Admin, Dokter, atau Perawat).
+2. **Data Pasien** — Input identitas pasien (otomatis mendapatkan Nomor Rekam Medis `RM-YYYY-XXXX`).
+3. **Registrasi Kunjungan** — Daftarkan kunjungan pasien ke poli dan dokter tujuan serta pantau status antrean.
+4. **Pemeriksaan Awal** — Catat keluhan, pemeriksaan fisik, dan tanda vital beserta kalkulasi IMT otomatis.
+5. **Diagnosis & Tindakan** — Catat diagnosis menggunakan kode ICD-10 dan tindakan medis yang diberikan.
+6. **Resep Obat (E-Resep)** — Input terapi obat dengan pengecekan otomatis terhadap riwayat alergi pasien.
+7. **Resume Medis & Riwayat** — Buat ringkasan medis (terisi otomatis dari data sebelumnya) siap cetak, serta pantau kronologi lengkap pasien di halaman Riwayat Medis.
 
 ---
 
 ## 🚀 Cara Menjalankan Aplikasi
 
-Aplikasi ini **tidak memerlukan instalasi backend atau database server**.  
-Cukup buka file `index.html` di browser.
+Aplikasi berjalan langsung di sisi klien (*client-side*) tanpa memerlukan server backend atau instalasi database tambahan.
 
-```bash
-# Cara 1: Buka langsung di browser
-Klik dua kali file index.html
+1. Buka folder proyek `simrs-rme` di **Visual Studio Code** (atau langsung klik dua kali `index.html`).
+2. Jika menggunakan VS Code, jalankan dengan ekstensi **Live Server** (`klik kanan index.html → Open with Live Server`).
+3. Masuk menggunakan salah satu akun berikut:
 
-# Cara 2: Gunakan Live Server di VS Code
-Install ekstensi "Live Server" → klik kanan index.html → Open with Live Server
-```
-
-### Demo Login
 | Username | Password | Role |
 |----------|----------|------|
 | `admin` | `admin123` | Administrator |
@@ -53,173 +59,105 @@ simrs-rme/
 ├── index.html                  # Halaman login
 │
 ├── pages/
-│   ├── dashboard.html          # Dashboard utama
-│   ├── pasien.html             # Manajemen data pasien
-│   ├── kunjungan.html          # Registrasi kunjungan
-│   ├── pemeriksaan.html        # Pemeriksaan & tanda vital
+│   ├── dashboard.html          # Dashboard statistik & ringkasan harian
+│   ├── pasien.html             # Manajemen data identitas pasien
+│   ├── kunjungan.html          # Registrasi & status kunjungan
+│   ├── pemeriksaan.html        # Pemeriksaan fisik, tanda vital & IMT
 │   ├── diagnosis.html          # Diagnosis dokter (ICD-10)
-│   ├── tindakan.html           # Tindakan medis
-│   ├── resep.html              # Resep obat (E-Resep)
-│   ├── riwayat.html            # Timeline riwayat medis pasien
-│   ├── resume.html             # Resume medis (bisa dicetak)
-│   ├── pencarian.html          # Pencarian rekam medis
-│   └── laporan.html            # Laporan & statistik
+│   ├── tindakan.html           # Pencatatan tindakan medis
+│   ├── resep.html              # Resep obat (E-Resep) & cek alergi
+│   ├── riwayat.html            # Timeline riwayat medis terpadu
+│   ├── resume.html             # Resume medis (auto-fill & cetak)
+│   ├── pencarian.html          # Pencarian rekam medis global
+│   └── laporan.html            # Laporan statistik, export CSV & backup JSON
 │
 └── assets/
     ├── css/
-    │   └── style.css           # Global stylesheet
+    │   └── style.css           # Stylesheet utama & responsivitas
     └── js/
-        ├── db.js               # Database (localStorage) & utilities
-        └── layout.js           # Sidebar & auth guard
+        ├── db.js               # Manajemen data localStorage & utilitas
+        └── layout.js           # Sidebar navigasi, mobile toggle & auth guard
 ```
 
 ---
 
-## 🎯 Fitur Aplikasi
+## 🎯 Modul & Fitur Utama
 
 ### 1. 🔐 Autentikasi
-- Login dengan username & password
-- Role-based access (Admin, Dokter, Perawat)
-- Auto-redirect jika belum login
+- Login menggunakan username, password, dan pilihan role (`Admin`, `Dokter`, `Perawat`).
+- Proteksi halaman otomatis (*auth guard*) untuk mencegah akses sebelum login.
 
 ### 2. 🏠 Dashboard
-- Statistik real-time: total pasien, kunjungan hari ini, menunggu, dsb.
-- Grafik kunjungan per poli
-- Aktivitas terbaru
-- Daftar kunjungan hari ini
-- Quick-access menu ke semua modul
+- Ringkasan jumlah pasien, kunjungan hari ini, kunjungan bulan ini, antrean aktif, dan total resume.
+- Grafik distribusi kunjungan per poli dan daftar aktivitas terbaru.
+- Akses cepat (*quick actions*) ke seluruh modul pelayanan.
 
 ### 3. 👤 Data Pasien
-- Tambah, edit, hapus data pasien
-- Informasi lengkap: NIK, tanggal lahir, gender, golongan darah, alergi, dsb.
-- Nomor Rekam Medis otomatis (format: RM-YYYY-XXXX)
-- Filter berdasarkan gender dan golongan darah
-- Lihat riwayat lengkap per pasien (kunjungan, diagnosis, tindakan)
-- Pagination dan pencarian
+- Tambah, edit, detail, dan hapus data pasien.
+- Penomoran Rekam Medis otomatis (`RM-YYYY-XXXX`).
+- Penyimpanan informasi lengkap termasuk NIK, golongan darah, catatan khusus, dan riwayat alergi.
+- Filter berdasarkan gender dan golongan darah, pencarian cepat, serta pagination.
 
 ### 4. 📋 Registrasi Kunjungan
-- Daftarkan kunjungan baru
-- Pilih pasien, poli, dokter, cara bayar
-- Update status kunjungan (Menunggu → Dalam Pemeriksaan → Selesai)
-- Filter berdasarkan status, poli, dan tanggal
-- Statistik kunjungan
+- Pendaftaran kunjungan pasien ke poli, dokter, dan cara bayar.
+- Perubahan status antrean langsung di tabel (`Menunggu` → `Dalam Pemeriksaan` → `Selesai`).
+- Filter berdasarkan status, poli, dan tanggal kunjungan.
 
-### 5. 🩺 Pemeriksaan
-- Catat tanda vital: TD, nadi, suhu, SpO₂, respirasi, BB/TB
-- Kalkulasi IMT otomatis
-- Catatan keluhan, riwayat penyakit, pemeriksaan fisik
-- Lihat detail pemeriksaan lengkap dengan visual cards
+### 5. 🩺 Pemeriksaan & Tanda Vital
+- Pencatatan tekanan darah, nadi, suhu tubuh, laju napas, SpO₂, berat badan, dan tinggi badan.
+- Perhitungan Indeks Massa Tubuh (IMT) otomatis beserta kategorinya.
+- Tampilan detail pemeriksaan berbasis kartu visual tanda vital.
 
-### 6. 🔬 Diagnosis
-- Input diagnosis berdasarkan kode ICD-10
-- Autocomplete/suggestion kode ICD-10 (20+ kode tersedia)
-- Tipe diagnosis: Utama, Penyerta, Komplikasi
-- Filter berdasarkan tipe dan tanggal
+### 6. 🔬 Diagnosis Dokter (ICD-10)
+- Pencatatan diagnosis Utama, Penyerta, dan Komplikasi.
+- Fitur *autocomplete* kode dan nama penyakit ICD-10.
 
 ### 7. 💊 Tindakan Medis
-- Catat tindakan medis dengan kategori (Farmakologi, Prosedur, Diagnostik, Operasi, Rehabilitasi)
-- Autocomplete nama tindakan
-- Update status tindakan
-- Filter berdasarkan kategori dan status
+- Pencatatan prosedur/tindakan medis berdasarkan kategori (*Farmakologi, Prosedur, Diagnostik, Operasi, Rehabilitasi*) dan status pelaksanaan.
 
 ### 8. 📝 Resep Obat (E-Resep)
-- Pencatatan resep obat (nama obat, jumlah, aturan pakai, status farmasi)
-- Autocomplete nama obat & aturan pakai umum
-- Peringatan otomatis jika obat berpotensi memicu alergi pasien
-- Terhubung langsung ke Resume Medis
+- Pencatatan resep obat beserta jumlah, aturan pakai, dokter penulis resep, dan status farmasi.
+- Peringatan otomatis apabila obat yang diinput berpotensi memicu alergi yang tercatat pada data pasien.
 
 ### 9. 📜 Riwayat Medis Pasien (Timeline)
-- Tampilan kronologis lengkap per pasien dan per kunjungan
-- Menampilkan identitas, peringatan alergi, vital signs, diagnosis, tindakan, resep, dan resume dalam satu halaman
-- Tombol aksi cepat antar modul tanpa pilih pasien ulang
+- Tampilan kronologis terpadu untuk satu pasien mulai dari identitas, peringatan alergi, kunjungan, tanda vital, diagnosis, tindakan, resep obat, hingga resume medis.
+- Dilengkapi tombol aksi cepat antar modul tanpa harus memilih ulang pasien.
 
 ### 10. 📄 Resume Medis
-- Buat resume lengkap dengan auto-fill dari pemeriksaan, diagnosis, tindakan, dan resep obat
-- Kondisi masuk, hasil pemeriksaan, diagnosis, tindakan, terapi obat, kondisi keluar
-- Instruksi/anjuran pulang
-- Fitur **cetak resume** (print-ready)
-- Status pulang: Pulang Sembuh, Dirujuk, Pulang Paksa, dsb.
+- Pembuatan ringkasan pelayanan pasien dengan pengisian otomatis (*auto-fill*) dari data pemeriksaan, diagnosis, tindakan, dan resep obat terakhir.
+- Halaman pratinjau resume medis yang siap dicetak (*print-ready*).
 
-### 11. 🔍 Pencarian
-- Pencarian global di seluruh data (pasien, kunjungan, diagnosis, tindakan)
-- Highlighting kata kunci yang dicari
-- Filter berdasarkan kategori data
-- Tampilan detail lengkap saat diklik
+### 11. 🔍 Pencarian Global
+- Pencarian menyeluruh lintas data pasien, kunjungan, diagnosis, dan tindakan dengan penandaan (*highlight*) kata kunci dan filter kategori.
 
-### 12. 📊 Laporan
-- Statistik komprehensif dengan grafik batang
-- Distribusi kunjungan per poli, status, cara bayar
-- 10 diagnosis terbanyak
-- Filter periode (hari ini, 7 hari, bulan ini, tahun ini, semua)
-- Rekap tabel pasien dan kunjungan
-- Export CSV (pasien & kunjungan), Backup/Restore JSON, Reset data, dan cetak laporan
+### 12. 📊 Laporan & Manajemen Data
+- Grafik statistik kunjungan per poli, status kunjungan, cara bayar, dan 10 diagnosis terbanyak.
+- Filter periode laporan (hari ini, 7 hari terakhir, bulan ini, tahun ini, atau seluruh data).
+- Fitur **Export CSV** (pasien & kunjungan), **Backup/Restore JSON**, **Reset Data**, serta **Cetak Laporan**.
+
+---
+
+## ✨ Keunggulan Sistem
+
+| Aspek | Implementasi |
+|-------|--------------|
+| **Antarmuka & Responsivitas** | Desain modern dengan sidebar navigasi, modal interaktif, toast notification, serta dukungan layar kecil (*mobile drawer*). |
+| **Keterhubungan Alur Klinis** | Shortcut langsung antar tahap pelayanan (`Kunjungan → Pemeriksaan → Diagnosis → Tindakan → Resep → Resume`) tanpa input ulang. |
+| **Pencarian & Filtering** | Pencarian global dengan *keyword highlight* ditambah pencarian dan filter spesifik di tiap halaman modul. |
+| **Keamanan & Portabilitas Data** | Tersimpan persisten di browser (`localStorage`), dilengkapi peringatan alergi obat, ekspor CSV, serta backup & restore JSON. |
 
 ---
 
 ## 🛠️ Teknologi yang Digunakan
 
-| Layer | Teknologi |
-|-------|-----------|
-| Frontend | HTML5, CSS3, JavaScript (Vanilla) |
-| Data Storage | Browser localStorage (tanpa backend) |
-| Font | Google Fonts (Inter) |
-| Version Control | Git & GitHub |
-
----
-
-## 💾 Penyimpanan Data
-
-Aplikasi menggunakan **localStorage** browser sehingga:
-- ✅ Data tersimpan meskipun halaman di-refresh
-- ✅ Tidak perlu server backend
-- ✅ Berjalan 100% di browser
-- ⚠️ Data berbeda antar browser/device (by design)
-
-**Data awal:** Aplikasi dimulai dalam keadaan bersih (tanpa data dummy) sehingga data dapat diinput langsung sesuai kebutuhan.
-
----
-
-## 📋 Kriteria Penilaian EAS
-
-| Kriteria | Implementasi |
-|----------|-------------|
-| **Front-End** | UI modern responsif, sidebar navigasi, topbar, modal, toast notification |
-| **Menu Pencarian** | Halaman Pencarian global + search di setiap halaman (pasien, kunjungan, dsb.) |
-| **Fungsionalitas** | CRUD lengkap di semua modul, perubahan status, auto-fill, navigasi antar halaman |
-| **Kompleksitas & Kelengkapan** | 10 halaman, 7 modul rekam medis, laporan statistik, cetak resume, pagination |
-
----
-
-## 🗓️ Log Pengerjaan (GitHub Commit History)
-
-Contoh commit yang dianjurkan:
-```
-feat: inisialisasi proyek & struktur folder
-feat: tambah halaman login dengan autentikasi
-feat: implementasi sidebar dan layout global
-feat: halaman dashboard dengan statistik
-feat: modul data pasien (CRUD + detail)
-feat: modul registrasi kunjungan
-feat: modul pemeriksaan & tanda vital
-feat: modul diagnosis dengan ICD-10
-feat: modul tindakan medis
-feat: modul resume medis dengan fitur cetak
-feat: halaman pencarian global
-feat: halaman laporan & statistik
-fix: perbaikan filter dan pagination
-style: improve UI dan responsivitas
-```
-
----
-
-## 📸 Screenshots
-
-> *Tambahkan screenshots aplikasi di sini setelah selesai*
+- **Frontend:** HTML5, CSS3, JavaScript (Vanilla)
+- **Penyimpanan Data:** Browser `localStorage`
+- **Tipografi:** Google Fonts (`Inter`)
+- **Version Control:** Git & GitHub
 
 ---
 
 ## 📝 Catatan
 
-- Aplikasi ini dibuat khusus untuk modul **Rekam Medis Elektronik**
-- Tidak ada integrasi backend (sesuai arahan dosen tahun ini)
-- Seluruh data disimpan di localStorage browser
+- Sistem ini dikembangkan secara *standalone* untuk modul **Rekam Medis Elektronik (RME)**.
+- Data disimpan secara lokal di browser pengguna melalui `localStorage` sehingga tetap tersimpan saat halaman dimuat ulang, dan dapat dipindahkan antar perangkat menggunakan fitur **Backup & Restore JSON** pada menu **Laporan**.
