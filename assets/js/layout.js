@@ -21,6 +21,8 @@ function renderSidebar() {
     { icon: '🩺', text: 'Pemeriksaan',         href: 'pemeriksaan.html' },
     { icon: '🔬', text: 'Diagnosis',           href: 'diagnosis.html' },
     { icon: '💊', text: 'Tindakan Medis',      href: 'tindakan.html' },
+    { icon: '📝', text: 'Resep Obat',          href: 'resep.html' },
+    { icon: '📜', text: 'Riwayat Medis',       href: 'riwayat.html' },
     { icon: '📄', text: 'Resume Medis',        href: 'resume.html' },
     { label: 'LAINNYA', type: 'label' },
     { icon: '🔍', text: 'Pencarian',           href: 'pencarian.html' },
@@ -60,9 +62,48 @@ function renderSidebar() {
   `;
 }
 
+function initMobileNav() {
+  const sidebar = document.getElementById('sidebar');
+  const topbar = document.querySelector('.topbar');
+  if (!sidebar || !topbar) return;
+
+  let backdrop = document.querySelector('.sidebar-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.className = 'sidebar-backdrop';
+    backdrop.onclick = toggleSidebar;
+    document.body.appendChild(backdrop);
+  }
+
+  if (!topbar.querySelector('.menu-toggle')) {
+    const btn = document.createElement('button');
+    btn.className = 'menu-toggle';
+    btn.type = 'button';
+    btn.textContent = '☰';
+    btn.title = 'Menu';
+    btn.onclick = toggleSidebar;
+    const leftGroup = document.createElement('div');
+    leftGroup.style.cssText = 'display:flex;align-items:center;';
+    const firstChild = topbar.firstElementChild;
+    if (firstChild) {
+      topbar.insertBefore(leftGroup, firstChild);
+      leftGroup.appendChild(btn);
+      leftGroup.appendChild(firstChild);
+    }
+  }
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.querySelector('.sidebar-backdrop');
+  if (sidebar) sidebar.classList.toggle('open');
+  if (backdrop) backdrop.classList.toggle('show');
+}
+
 function logout() {
   localStorage.removeItem('simrs_user');
   window.location.href = '../index.html';
 }
 
 renderSidebar();
+initMobileNav();
