@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .chart-bar-container { display:flex; flex-direction:column; gap:8px; }
+    .chart-bar-row { display:flex; align-items:center; gap:10px; font-size:12px; }
+    .chart-bar-label { width:150px; text-align:right; color:var(--text-muted); font-weight:600; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .chart-bar-track { flex:1; background:#f1f5f9; border-radius:20px; height:20px; overflow:hidden; }
+    .chart-bar-fill  { height:20px; border-radius:20px; display:flex; align-items:center; padding-left:8px; font-size:11px; font-weight:700; color:#fff; min-width:30px; transition:width 0.6s ease; }
+    .chart-bar-val { width:40px; text-align:right; font-weight:700; color:var(--text); }
+
+    .report-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    @media(max-width:800px) { .report-grid { grid-template-columns:1fr; } }
+
+    .donut-wrapper { display:flex; align-items:center; justify-content:center; gap:24px; }
+    .legend-item { display:flex; align-items:center; gap:6px; font-size:12px; margin-bottom:6px; }
+    .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+    .export-btn { display:flex; align-items:center; gap:8px; }
+  </style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">📊 Laporan & Statistik</div>
+      <div class="page-subtitle">Rekap data pasien, kunjungan, dan rekam medis</div>
+    </div>
+    <div class="topbar-right export-btn">
+      <button class="btn btn-secondary" onclick="window.print()">🖨️ Cetak Laporan</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <!-- Filter -->
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span class="text-sm fw-600">Filter Periode:</span>
+          <select class="form-control" id="filterPeriod" onchange="renderAll()" style="width:180px">
+            <option value="all">Semua Data</option>
+            <option value="today">Hari Ini</option>
+            <option value="week">7 Hari Terakhir</option>
+            <option value="month">Bulan Ini</option>
+            <option value="year">Tahun Ini</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="renderAll()">🔄 Perbarui</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="stats-grid mb-24" id="summaryStats"></div>
+
+    <div class="report-grid mb-24">
+      <!-- Kunjungan per Poli -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📊 Kunjungan per Poli</span>
+        </div>
+        <div class="card-body" id="chartPoli"></div>
+      </div>
+
+      <!-- Status Kunjungan -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🟢 Distribusi Status Kunjungan</span>
+        </div>
+        <div class="card-body" id="chartStatus"></div>
+      </div>
+    </div>
+
+    <div class="report-grid mb-24">
+      <!-- Cara Bayar -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💳 Cara Pembayaran</span>
+        </div>
+        <div class="card-body" id="chartBayar"></div>
+      </div>
+
+      <!-- Top Diagnosis -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔬 10 Diagnosis Terbanyak</span>
+        </div>
+        <div class="card-body" id="chartDiagnosis"></div>
+      </div>
+    </div>
+
+    <!-- Tabel Pasien Terbaru -->
+    <div class="card mb-24">
+      <div class="card-header">
+        <span class="card-title">👤 Daftar Pasien Terdaftar</span>
+        <span class="text-sm text-muted" id="pasienTotal"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>No. RM</th><th>Nama</th><th>Gender</th><th>Usia</th><th>Pekerjaan</th><th>Jml. Kunjungan</th><th>Jml. Diagnosis</th></tr></thead>
+            <tbody id="tablePasien"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Kunjungan -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 Rekap Kunjungan</span>
+        <span class="text-sm text-muted" id="kunjunganTotal"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Pasien</th><th>Poli</th><th>Dokter</th><th>Cara Bayar</th><th>Status</th></tr></thead>
+            <tbody id="tableKunjungan"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  const COLORS = ['#0ea5e9','#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16'];
+
+  function getFilteredKunjungan() {
+    const period = document.getElementById('filterPeriod').value;
+    const today = new Date().toISOString().split('T')[0];
+    const all = DB.getKunjungan();
+    if (period === 'all') return all;
+    if (period === 'today') return all.filter(k => k.tanggal === today);
+    if (period === 'week') {
+      const d7 = new Date(); d7.setDate(d7.getDate()-7);
+      return all.filter(k => new Date(k.tanggal) >= d7);
+    }
+    if (period === 'month') return all.filter(k => k.tanggal.startsWith(today.substring(0,7)));
+    if (period === 'year')  return all.filter(k => k.tanggal.startsWith(today.substring(0,4)));
+    return all;
+  }
+
+  function barChart(data, colors, container) {
+    const max = Math.max(...Object.values(data), 1);
+    const el = document.getElementById(container);
+    if (!Object.keys(data).length) { el.innerHTML = '<p class="text-muted text-sm" style="text-align:center;padding:20px">Tidak ada data</p>'; return; }
+    el.innerHTML = `<div class="chart-bar-container">${Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v],i)=>`
+      <div class="chart-bar-row">
+        <div class="chart-bar-label" title="${k}">${k}</div>
+        <div class="chart-bar-track">
+          <div class="chart-bar-fill" style="width:${(v/max*100).toFixed(0)}%;background:${colors[i%colors.length]}">${v}</div>
+        </div>
+        <div class="chart-bar-val">${v}</div>
+      </div>
+    `).join('')}</div>`;
+  }
+
+  function renderAll() {
+    const kunjungan = getFilteredKunjungan();
+    const pasien    = DB.getPasien();
+    const diagnoses = DB.getDiagnosis();
+    const tindakans = DB.getTindakan();
+    const resumes   = DB.getResume();
+
+    // Summary
+    document.getElementById('summaryStats').innerHTML = [
+      { label:'Total Pasien',    value:pasien.length,    icon:'👤', color:'blue' },
+      { label:'Total Kunjungan', value:kunjungan.length, icon:'📋', color:'green' },
+      { label:'Total Diagnosis', value:diagnoses.length, icon:'🔬', color:'purple' },
+      { label:'Total Tindakan',  value:tindakans.length, icon:'💊', color:'orange' },
+      { label:'Resume Medis',    value:resumes.length,   icon:'📄', color:'teal' },
+      { label:'Selesai',         value:kunjungan.filter(k=>k.status==='Selesai').length, icon:'✅', color:'red' },
+    ].map(s=>`<div class="stat-card"><div class="stat-icon ${s.color}">${s.icon}</div><div>
+      <div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div>
+    </div></div>`).join('');
+
+    // Per Poli
+    const poli = {}; kunjungan.forEach(k => { poli[k.poli] = (poli[k.poli]||0)+1; });
+    barChart(poli, COLORS, 'chartPoli');
+
+    // Status
+    const status = {}; kunjungan.forEach(k => { status[k.status] = (status[k.status]||0)+1; });
+    barChart(status, ['#10b981','#f59e0b','#0ea5e9'], 'chartStatus');
+
+    // Cara Bayar
+    const bayar = {}; kunjungan.forEach(k => { bayar[k.caraBayar||'Tidak Diketahui'] = (bayar[k.caraBayar||'Tidak Diketahui']||0)+1; });
+    barChart(bayar, COLORS, 'chartBayar');
+
+    // Diagnosis
+    const diag = {}; diagnoses.forEach(d => { const n = d.kodeICD ? `${d.kodeICD} – ${d.namaDiagnosis?.substring(0,30)}` : d.namaDiagnosis||'?'; diag[n] = (diag[n]||0)+1; });
+    barChart(diag, COLORS, 'chartDiagnosis');
+
+    // Table Pasien
+    document.getElementById('pasienTotal').textContent = `${pasien.length} pasien`;
+    document.getElementById('tablePasien').innerHTML = pasien.map(p => {
+      const kCount = DB.getKunjungan().filter(k=>k.pasienId===p.id).length;
+      const dCount = DB.getDiagnosis().filter(d=>d.pasienId===p.id).length;
+      return `<tr>
+        <td><span class="badge badge-info">${p.noRM}</span></td>
+        <td><div style="font-weight:600">${p.nama}</div></td>
+        <td><span class="badge ${p.jenisKelamin==='Laki-laki'?'badge-info':'badge-purple'}">${p.jenisKelamin}</span></td>
+        <td>${calcAge(p.tanggalLahir)}</td>
+        <td class="text-sm">${p.pekerjaan||'-'}</td>
+        <td><span class="badge badge-teal">${kCount}</span></td>
+        <td><span class="badge badge-purple">${dCount}</span></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="7" class="empty-state" style="padding:30px;text-align:center">Belum ada data pasien</td></tr>';
+
+    // Table Kunjungan
+    document.getElementById('kunjunganTotal').textContent = `${kunjungan.length} kunjungan`;
+    document.getElementById('tableKunjungan').innerHTML = kunjungan.slice().reverse().slice(0,20).map(k => {
+      const p = DB.findPasien(k.pasienId);
+      return `<tr>
+        <td class="text-sm">${formatDate(k.tanggal)}</td>
+        <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
+        <td><span class="badge badge-teal">${k.poli}</span></td>
+        <td class="text-sm">${k.dokter}</td>
+        <td class="text-sm">${k.caraBayar||'-'}</td>
+        <td><span class="badge ${k.status==='Selesai'?'badge-success':k.status==='Dalam Pemeriksaan'?'badge-warning':'badge-info'}">${k.status}</span></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="6" class="empty-state" style="padding:30px;text-align:center">Belum ada data kunjungan</td></tr>';
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
