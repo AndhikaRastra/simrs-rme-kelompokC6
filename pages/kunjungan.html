@@ -212,6 +212,8 @@
           <td class="text-sm">${k.caraBayar||'-'}</td>
           <td><span class="badge ${statusBadge}">${k.status}</span></td>
           <td><div class="d-flex gap-8">
+            <button class="btn btn-sm" style="background:#e0f2fe;color:#0284c7" onclick="navigate('pemeriksaan.html',{pasienId:'${k.pasienId}',kunjunganId:'${k.id}'})" title="Lanjut ke Pemeriksaan">🩺</button>
+            <button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="navigate('riwayat.html',{pasienId:'${k.pasienId}'})" title="Lihat Riwayat Pasien">📜</button>
             <button class="btn btn-warning btn-sm" onclick="editKunjungan('${k.id}')">✏️</button>
             <select class="form-control" style="width:150px;padding:4px 8px;font-size:12px" onchange="updateStatus('${k.id}',this.value)">
               <option${k.status==='Menunggu'?' selected':''}>Menunggu</option>
@@ -308,6 +310,14 @@
 
   renderSummary();
   renderTable();
+
+  (function initFromQuery() {
+    const params = getParams();
+    if (params.pasienId) {
+      openModal();
+      document.getElementById('fPasien').value = params.pasienId;
+    }
+  })();
 </script>
 </body>
 </html>

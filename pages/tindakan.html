@@ -207,6 +207,7 @@
           <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.keterangan||'-'}</td>
           <td><span class="badge ${sBadge[t.status]||'badge-gray'}">${t.status||'-'}</span></td>
           <td><div class="d-flex gap-8">
+            <button class="btn btn-sm" style="background:#e0f2fe;color:#0284c7" onclick="navigate('resep.html',{pasienId:'${t.pasienId}',kunjunganId:'${t.kunjunganId||''}'})" title="Lanjut ke Resep Obat">📝</button>
             <button class="btn btn-warning btn-sm" onclick="editTindakan('${t.id}')">✏️</button>
             <button class="btn btn-danger btn-sm" onclick="hapus('${t.id}')">🗑</button>
           </div></td>
@@ -272,6 +273,16 @@
   }
 
   renderTable();
+
+  (function initFromQuery() {
+    const params = getParams();
+    if (params.pasienId) {
+      openModal();
+      document.getElementById('fPasien').value = params.pasienId;
+      loadKunjungan();
+      if (params.kunjunganId) document.getElementById('fKunjungan').value = params.kunjunganId;
+    }
+  })();
 </script>
 </body>
 </html>

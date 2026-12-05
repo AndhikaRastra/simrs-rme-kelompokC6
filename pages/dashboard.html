@@ -85,6 +85,8 @@
       <a href="pemeriksaan.html" class="qa-btn"><div class="qa-icon">🩺</div><span>Pemeriksaan</span></a>
       <a href="diagnosis.html" class="qa-btn"><div class="qa-icon">🔬</div><span>Diagnosis</span></a>
       <a href="tindakan.html" class="qa-btn"><div class="qa-icon">💊</div><span>Tindakan Medis</span></a>
+      <a href="resep.html" class="qa-btn"><div class="qa-icon">📝</div><span>Resep Obat</span></a>
+      <a href="riwayat.html" class="qa-btn"><div class="qa-icon">📜</div><span>Riwayat Medis</span></a>
       <a href="resume.html" class="qa-btn"><div class="qa-icon">📄</div><span>Resume Medis</span></a>
       <a href="pencarian.html" class="qa-btn"><div class="qa-icon">🔍</div><span>Pencarian</span></a>
       <a href="laporan.html" class="qa-btn"><div class="qa-icon">📊</div><span>Laporan</span></a>
@@ -145,7 +147,7 @@
   // Stats
   const stats = DB.stats();
   const statDefs = [
-    { label:'Total Pasien', value: stats.totalPasien, icon:'👤', color:'blue', change:'+2 minggu ini' },
+    { label:'Total Pasien', value: stats.totalPasien, icon:'👤', color:'blue', change:'Pasien terdaftar' },
     { label:'Kunjungan Hari Ini', value: stats.kunjunganHariIni, icon:'📋', color:'green', change:'Hari ini' },
     { label:'Kunjungan Bulan Ini', value: stats.kunjunganBulanIni, icon:'📅', color:'orange', change:'Bulan berjalan' },
     { label:'Resume Medis', value: stats.resumeDibuat, icon:'📄', color:'purple', change:'Total dibuat' },
