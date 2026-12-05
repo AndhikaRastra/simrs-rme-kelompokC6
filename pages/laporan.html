@@ -31,8 +31,14 @@
       <div class="page-title">📊 Laporan & Statistik</div>
       <div class="page-subtitle">Rekap data pasien, kunjungan, dan rekam medis</div>
     </div>
-    <div class="topbar-right export-btn">
-      <button class="btn btn-secondary" onclick="window.print()">🖨️ Cetak Laporan</button>
+    <div class="topbar-right export-btn" style="flex-wrap:wrap">
+      <button class="btn btn-success btn-sm" onclick="exportCSV('pasien')">📥 Export Pasien CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="exportCSV('kunjungan')">📥 Export Kunjungan CSV</button>
+      <button class="btn btn-secondary btn-sm" onclick="backupJSON()">💾 Backup JSON</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('restoreInput').click()">📂 Restore JSON</button>
+      <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="restoreJSON(this)">
+      <button class="btn btn-danger btn-sm" onclick="resetSemuaData()">🗑 Reset Data</button>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Cetak</button>
     </div>
   </div>
 
@@ -167,6 +173,7 @@
     const pasien    = DB.getPasien();
     const diagnoses = DB.getDiagnosis();
     const tindakans = DB.getTindakan();
+    const reseps    = DB.getResep();
     const resumes   = DB.getResume();
 
     // Summary
@@ -175,8 +182,8 @@
       { label:'Total Kunjungan', value:kunjungan.length, icon:'📋', color:'green' },
       { label:'Total Diagnosis', value:diagnoses.length, icon:'🔬', color:'purple' },
       { label:'Total Tindakan',  value:tindakans.length, icon:'💊', color:'orange' },
+      { label:'Total Resep',     value:reseps.length,    icon:'📝', color:'red' },
       { label:'Resume Medis',    value:resumes.length,   icon:'📄', color:'teal' },
-      { label:'Selesai',         value:kunjungan.filter(k=>k.status==='Selesai').length, icon:'✅', color:'red' },
     ].map(s=>`<div class="stat-card"><div class="stat-icon ${s.color}">${s.icon}</div><div>
       <div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div>
     </div></div>`).join('');
@@ -226,6 +233,74 @@
         <td><span class="badge ${k.status==='Selesai'?'badge-success':k.status==='Dalam Pemeriksaan'?'badge-warning':'badge-info'}">${k.status}</span></td>
       </tr>`;
     }).join('') || '<tr><td colspan="6" class="empty-state" style="padding:30px;text-align:center">Belum ada data kunjungan</td></tr>';
+  }
+
+  function csvCell(val) {
+    const s = String(val ?? '').replace(/"/g, '""');
+    return `"${s}"`;
+  }
+
+  function downloadFile(filename, content, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportCSV(kind) {
+    const today = new Date().toISOString().split('T')[0];
+    if (kind === 'pasien') {
+      const rows = DB.getPasien();
+      if (!rows.length) { showToast('Belum ada data pasien untuk diexport.', 'warning'); return; }
+      const header = ['No. RM','Nama','NIK','Tanggal Lahir','Gender','Gol. Darah','No. Telp','Alamat','Alergi'];
+      const lines = [header.map(csvCell).join(',')].concat(rows.map(p =>
+        [p.noRM,p.nama,p.nik,p.tanggalLahir,p.jenisKelamin,p.golonganDarah,p.noTelp,p.alamat,p.alergi].map(csvCell).join(',')
+      ));
+      downloadFile(`simrs-pasien-${today}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
+      showToast('Data pasien berhasil diexport ke CSV!');
+    } else {
+      const rows = getFilteredKunjungan();
+      if (!rows.length) { showToast('Belum ada data kunjungan untuk diexport.', 'warning'); return; }
+      const header = ['Tanggal','No. RM','Nama Pasien','Poli','Dokter','Keluhan','Cara Bayar','Status'];
+      const lines = [header.map(csvCell).join(',')].concat(rows.map(k => {
+        const p = DB.findPasien(k.pasienId);
+        return [k.tanggal,p?.noRM||'-',p?.nama||'-',k.poli,k.dokter,k.keluhan,k.caraBayar,k.status].map(csvCell).join(',');
+      }));
+      downloadFile(`simrs-kunjungan-${today}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
+      showToast('Data kunjungan berhasil diexport ke CSV!');
+    }
+  }
+
+  function backupJSON() {
+    const today = new Date().toISOString().split('T')[0];
+    downloadFile(`simrs-rme-backup-${today}.json`, JSON.stringify(DB.exportAll(), null, 2), 'application/json');
+    showToast('Backup JSON berhasil diunduh!');
+  }
+
+  function restoreJSON(input) {
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        DB.importAll(JSON.parse(reader.result));
+        renderAll();
+        showToast('Data berhasil di-restore dari backup JSON!');
+      } catch (e) {
+        showToast('File backup tidak valid!', 'danger');
+      }
+      input.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  function resetSemuaData() {
+    confirmDelete('Hapus SEMUA data pasien, kunjungan, pemeriksaan, diagnosis, tindakan, resep, dan resume?', () => {
+      DB.clearAllData();
+      renderAll();
+      showToast('Semua data berhasil direset.', 'warning');
+    });
   }
 
   renderAll();
