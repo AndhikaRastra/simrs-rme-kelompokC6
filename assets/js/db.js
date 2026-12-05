@@ -43,6 +43,7 @@ const DB = {
     this.setPemeriksaan(this.getPemeriksaan().filter(x => x.pasienId !== id));
     this.setDiagnosis(this.getDiagnosis().filter(x => x.pasienId !== id));
     this.setTindakan(this.getTindakan().filter(x => x.pasienId !== id));
+    this.setResep(this.getResep().filter(x => x.pasienId !== id));
     this.setResume(this.getResume().filter(x => x.pasienId !== id));
   },
 
@@ -139,6 +140,28 @@ const DB = {
     this.setTindakan(this.getTindakan().filter(t => t.id !== id));
   },
 
+  // ── Resep Obat ───────────────────────────────────────────
+  getResep()     { return this.get('resep') || []; },
+  setResep(arr)  { this.set('resep', arr); },
+
+  addResep(r) {
+    const arr = this.getResep();
+    r.id = this.genId('RX');
+    r.createdAt = new Date().toISOString();
+    arr.push(r);
+    this.setResep(arr);
+    return r;
+  },
+
+  updateResep(id, data) {
+    const arr = this.getResep().map(r => r.id === id ? { ...r, ...data } : r);
+    this.setResep(arr);
+  },
+
+  deleteResep(id) {
+    this.setResep(this.getResep().filter(r => r.id !== id));
+  },
+
   // ── Resume Medis ─────────────────────────────────────────
   getResume()     { return this.get('resume') || []; },
   setResume(arr)  { this.set('resume', arr); },
@@ -180,9 +203,33 @@ const DB = {
   },
 
   clearAllData() {
-    ['pasien', 'kunjungan', 'pemeriksaan', 'diagnosis', 'tindakan', 'resume', 'seeded'].forEach(k => {
+    ['pasien', 'kunjungan', 'pemeriksaan', 'diagnosis', 'tindakan', 'resep', 'resume', 'seeded'].forEach(k => {
       localStorage.removeItem(this.PREFIX + k);
     });
+  },
+
+  exportAll() {
+    return {
+      exportedAt: new Date().toISOString(),
+      pasien: this.getPasien(),
+      kunjungan: this.getKunjungan(),
+      pemeriksaan: this.getPemeriksaan(),
+      diagnosis: this.getDiagnosis(),
+      tindakan: this.getTindakan(),
+      resep: this.getResep(),
+      resume: this.getResume(),
+    };
+  },
+
+  importAll(data) {
+    if (!data || typeof data !== 'object') throw new Error('Format JSON tidak valid');
+    if (Array.isArray(data.pasien)) this.setPasien(data.pasien);
+    if (Array.isArray(data.kunjungan)) this.setKunjungan(data.kunjungan);
+    if (Array.isArray(data.pemeriksaan)) this.setPemeriksaan(data.pemeriksaan);
+    if (Array.isArray(data.diagnosis)) this.setDiagnosis(data.diagnosis);
+    if (Array.isArray(data.tindakan)) this.setTindakan(data.tindakan);
+    if (Array.isArray(data.resep)) this.setResep(data.resep);
+    if (Array.isArray(data.resume)) this.setResume(data.resume);
   },
 
   clearLegacySeed() {
@@ -200,6 +247,7 @@ const DB = {
       kunjunganHariIni: this.getKunjungan().filter(k => k.tanggal === today).length,
       kunjunganBulanIni: this.getKunjungan().filter(k => k.tanggal.startsWith(today.substring(0,7))).length,
       resumeDibuat: this.getResume().length,
+      totalResep: this.getResep().length,
       menunggu: this.getKunjungan().filter(k => k.status === 'Menunggu').length,
       dalamPemeriksaan: this.getKunjungan().filter(k => k.status === 'Dalam Pemeriksaan').length,
     };
