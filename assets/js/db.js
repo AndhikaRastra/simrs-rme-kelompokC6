@@ -168,108 +168,28 @@ const DB = {
 
   genRM() {
     const y = new Date().getFullYear();
-    const existing = this.getPasien().length + 1;
-    return `RM-${y}-${String(existing).padStart(4, '0')}`;
+    const prefix = `RM-${y}-`;
+    const maxNum = this.getPasien().reduce((max, p) => {
+      if (p.noRM && p.noRM.startsWith(prefix)) {
+        const n = parseInt(p.noRM.slice(prefix.length), 10);
+        return isNaN(n) ? max : Math.max(max, n);
+      }
+      return max;
+    }, 0);
+    return `${prefix}${String(maxNum + 1).padStart(4, '0')}`;
   },
 
-  // ── Seed Data ────────────────────────────────────────────
-  seed() {
-    if (this.get('seeded')) return;
-    this.set('seeded', true);
-
-    const pasienSeed = [
-      { nama:'Budi Santoso', nik:'3517010101900001', tanggalLahir:'1990-01-01', jenisKelamin:'Laki-laki', golonganDarah:'O', alamat:'Jl. Merdeka No.12, Surabaya', noTelp:'081234567890', agama:'Islam', pekerjaan:'Pegawai Swasta', statusPernikahan:'Menikah', alergi:'Penisilin', catatanKhusus:'Riwayat hipertensi' },
-      { nama:'Siti Rahayu', nik:'3517010202950002', tanggalLahir:'1995-02-02', jenisKelamin:'Perempuan', golonganDarah:'A', alamat:'Jl. Pahlawan No.5, Sidoarjo', noTelp:'082345678901', agama:'Islam', pekerjaan:'Guru', statusPernikahan:'Menikah', alergi:'-', catatanKhusus:'' },
-      { nama:'Ahmad Fauzi', nik:'3517010303850003', tanggalLahir:'1985-03-03', jenisKelamin:'Laki-laki', golonganDarah:'B', alamat:'Jl. Diponegoro No.8, Gresik', noTelp:'083456789012', agama:'Islam', pekerjaan:'Wiraswasta', statusPernikahan:'Menikah', alergi:'Aspirin', catatanKhusus:'Riwayat diabetes' },
-      { nama:'Dewi Lestari', nik:'3517010404000004', tanggalLahir:'2000-04-04', jenisKelamin:'Perempuan', golonganDarah:'AB', alamat:'Jl. Sudirman No.20, Surabaya', noTelp:'084567890123', agama:'Kristen', pekerjaan:'Mahasiswa', statusPernikahan:'Belum Menikah', alergi:'-', catatanKhusus:'' },
-      { nama:'Rudi Hermanto', nik:'3517010505750005', tanggalLahir:'1975-05-05', jenisKelamin:'Laki-laki', golonganDarah:'O', alamat:'Jl. Ahmad Yani No.33, Malang', noTelp:'085678901234', agama:'Islam', pekerjaan:'PNS', statusPernikahan:'Menikah', alergi:'Sulfa', catatanKhusus:'Riwayat asma' },
-    ];
-
-    const poli = ['Poli Umum','Poli Jantung','Poli Paru','Poli Anak','Poli Kandungan','Poli Bedah'];
-    const dokter = ['dr. Andi Wijaya, Sp.PD','dr. Budi Hartono, Sp.JP','dr. Citra Dewi, Sp.A','dr. Dani Kusuma, Sp.B','dr. Eka Putri, Sp.OG'];
-
-    pasienSeed.forEach((p, i) => {
-      const added = this.addPasien(p);
-
-      // Kunjungan
-      const tgl = new Date(); tgl.setDate(tgl.getDate() - i * 3);
-      const k = this.addKunjungan({
-        pasienId: added.id,
-        tanggal: tgl.toISOString().split('T')[0],
-        poli: poli[i % poli.length],
-        dokter: dokter[i % dokter.length],
-        keluhan: 'Pasien mengeluh ' + ['sakit kepala dan demam','batuk berdahak','nyeri dada','demam tinggi','sesak napas'][i],
-        status: i === 0 ? 'Selesai' : i === 1 ? 'Dalam Pemeriksaan' : 'Selesai',
-        caraBayar: ['BPJS Kesehatan','Umum','BPJS Ketenagakerjaan'][i % 3],
-      });
-
-      // Pemeriksaan
-      this.addPemeriksaan({
-        pasienId: added.id,
-        kunjunganId: k.id,
-        tanggal: tgl.toISOString().split('T')[0],
-        tekananDarah: ['120/80','130/90','140/95','110/70','150/100'][i],
-        nadi: String(72 + i * 4),
-        suhu: String(36.5 + i * 0.3).substring(0,4),
-        respirasiRate: String(18 + i),
-        beratBadan: String(55 + i * 5),
-        tinggiBadan: String(160 + i * 2),
-        saturasi: String(97 + i),
-        keluhanUtama: k.keluhan,
-        riwayatPenyakit: p.catatanKhusus || '-',
-        pemeriksaanFisik: 'Pasien tampak ' + ['sakit ringan','lemas','sesak','baik','gelisah'][i],
-      });
-
-      // Diagnosis
-      const icdList = [
-        {kode:'J11.1', nama:'Influenza dengan manifestasi pernapasan lain'},
-        {kode:'J18.9', nama:'Pneumonia, tidak dijelaskan'},
-        {kode:'I10', nama:'Hipertensi esensial (primer)'},
-        {kode:'E11', nama:'Diabetes mellitus tipe 2'},
-        {kode:'J45.9', nama:'Asma, tidak dijelaskan'},
-      ];
-      this.addDiagnosis({
-        pasienId: added.id,
-        kunjunganId: k.id,
-        tanggal: tgl.toISOString().split('T')[0],
-        kodeICD: icdList[i].kode,
-        namaDiagnosis: icdList[i].nama,
-        tipeDiagnosis: 'Utama',
-        catatan: 'Berdasarkan anamnesis dan pemeriksaan fisik.',
-        dokter: k.dokter,
-      });
-
-      // Tindakan
-      const tindakanList = [
-        'Injeksi paracetamol IV','Nebulisasi bronkodilator','EKG 12 lead','Pemeriksaan GDA','Spirometri'];
-      this.addTindakan({
-        pasienId: added.id,
-        kunjunganId: k.id,
-        tanggal: tgl.toISOString().split('T')[0],
-        namaTindakan: tindakanList[i],
-        kategori: ['Farmakologi','Prosedur','Diagnostik'][i % 3],
-        keterangan: 'Dilakukan sesuai prosedur standar.',
-        dokter: k.dokter,
-        status: 'Selesai',
-      });
-
-      // Resume
-      if (i < 3) {
-        this.addResume({
-          pasienId: added.id,
-          kunjunganId: k.id,
-          tanggal: tgl.toISOString().split('T')[0],
-          kondisiMasuk: 'Pasien datang dengan ' + k.keluhan,
-          kondisiKeluar: 'Kondisi membaik setelah penanganan',
-          hasilPemeriksaan: 'TD: ' + ['120/80','130/90','140/95'][i] + ', Nadi: ' + String(72+i*4) + 'x/mnt',
-          resumeDiagnosis: icdList[i].nama,
-          resumeTindakan: tindakanList[i],
-          instruksiPulang: 'Istirahat, minum obat sesuai resep, kontrol 1 minggu lagi.',
-          dokter: k.dokter,
-          statusPulang: 'Pulang Sembuh',
-        });
-      }
+  clearAllData() {
+    ['pasien', 'kunjungan', 'pemeriksaan', 'diagnosis', 'tindakan', 'resume', 'seeded'].forEach(k => {
+      localStorage.removeItem(this.PREFIX + k);
     });
+  },
+
+  clearLegacySeed() {
+    // Hapus sisa data dummy versi sebelumnya sekali saja di browser
+    if (this.get('seeded')) {
+      this.clearAllData();
+    }
   },
 
   // ── Stats ────────────────────────────────────────────────
@@ -343,5 +263,5 @@ function confirmDelete(msg, onConfirm) {
   if (confirm('⚠️ ' + (msg || 'Yakin ingin menghapus data ini?'))) onConfirm();
 }
 
-// Initialize seed data on first load
-DB.seed();
+// Bersihkan sisa data dummy lama (jika ada) agar mulai dari database kosong
+DB.clearLegacySeed();

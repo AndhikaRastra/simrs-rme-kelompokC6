@@ -160,7 +160,7 @@ Aplikasi menggunakan **localStorage** browser sehingga:
 - ✅ Berjalan 100% di browser
 - ⚠️ Data berbeda antar browser/device (by design)
 
-**Data awal (seed):** Aplikasi otomatis mengisi 5 data pasien contoh beserta kunjungan, pemeriksaan, diagnosis, tindakan, dan resume.
+**Data awal:** Aplikasi dimulai dalam keadaan bersih (tanpa data dummy) sehingga data dapat diinput langsung sesuai kebutuhan.
 
 ---
 
