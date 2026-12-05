@@ -14,7 +14,14 @@
     .resume-section h3 { font-size:12px; font-weight:700; color:#0ea5e9; letter-spacing:1px; text-transform:uppercase; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:8px; }
     .resume-row { display:grid; grid-template-columns:160px 1fr; gap:4px; font-size:13px; padding:3px 0; }
     .resume-row span:first-child { color:#64748b; font-weight:600; }
-    @media print { body > *:not(.resume-print) { display:none; } .resume-print { border:none; box-shadow:none; } }
+    @media print {
+      body { display:block !important; background:#fff !important; }
+      .sidebar, .main-content, #modalOverlay, .modal-header, .modal-close { display:none !important; }
+      #viewOverlay.show { display:block !important; position:static !important; background:#fff !important; padding:0 !important; }
+      #viewOverlay .modal { box-shadow:none !important; max-width:100% !important; max-height:none !important; overflow:visible !important; }
+      #viewOverlay .modal-body { padding:0 !important; }
+      .resume-print { border:none !important; box-shadow:none !important; padding:0 !important; max-width:100% !important; }
+    }
   </style>
 </head>
 <body>

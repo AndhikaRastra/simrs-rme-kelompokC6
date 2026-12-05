@@ -10,32 +10,30 @@
   }
 })();
 
-// Current page
-const currentPage = window.location.pathname.split('/').pop();
-
-const navItems = [
-  { label: 'MENU UTAMA', type: 'label' },
-  { icon: '🏠', text: 'Dashboard',          href: 'dashboard.html' },
-  { icon: '👤', text: 'Data Pasien',         href: 'pasien.html' },
-  { icon: '📋', text: 'Registrasi Kunjungan',href: 'kunjungan.html' },
-  { label: 'REKAM MEDIS', type: 'label' },
-  { icon: '🩺', text: 'Pemeriksaan',         href: 'pemeriksaan.html' },
-  { icon: '🔬', text: 'Diagnosis',           href: 'diagnosis.html' },
-  { icon: '💊', text: 'Tindakan Medis',      href: 'tindakan.html' },
-  { icon: '📄', text: 'Resume Medis',        href: 'resume.html' },
-  { label: 'LAINNYA', type: 'label' },
-  { icon: '🔍', text: 'Pencarian',           href: 'pencarian.html' },
-  { icon: '📊', text: 'Laporan',             href: 'laporan.html' },
-];
-
 function renderSidebar() {
+  const activeFile = window.location.pathname.split('/').pop();
+  const navItems = [
+    { label: 'MENU UTAMA', type: 'label' },
+    { icon: '🏠', text: 'Dashboard',           href: 'dashboard.html' },
+    { icon: '👤', text: 'Data Pasien',         href: 'pasien.html' },
+    { icon: '📋', text: 'Registrasi Kunjungan',href: 'kunjungan.html' },
+    { label: 'REKAM MEDIS', type: 'label' },
+    { icon: '🩺', text: 'Pemeriksaan',         href: 'pemeriksaan.html' },
+    { icon: '🔬', text: 'Diagnosis',           href: 'diagnosis.html' },
+    { icon: '💊', text: 'Tindakan Medis',      href: 'tindakan.html' },
+    { icon: '📄', text: 'Resume Medis',        href: 'resume.html' },
+    { label: 'LAINNYA', type: 'label' },
+    { icon: '🔍', text: 'Pencarian',           href: 'pencarian.html' },
+    { icon: '📊', text: 'Laporan',             href: 'laporan.html' },
+  ];
+
   const user = JSON.parse(localStorage.getItem('simrs_user') || '{}');
   const sidebar = document.getElementById('sidebar');
   if (!sidebar) return;
 
   const navHTML = navItems.map(item => {
     if (item.type === 'label') return `<div class="nav-label">${item.label}</div>`;
-    const isActive = currentPage === item.href;
+    const isActive = activeFile === item.href;
     return `<a class="nav-item ${isActive ? 'active' : ''}" href="${item.href}">
       <span class="nav-icon">${item.icon}</span>
       <span>${item.text}</span>
