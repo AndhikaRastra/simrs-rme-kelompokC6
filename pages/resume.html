@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resume Medis – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .resume-print { background:#fff; border:1px solid #ccc; border-radius:8px; padding:32px; max-width:720px; margin:0 auto; }
+    .resume-header { text-align:center; border-bottom:2px solid #0ea5e9; padding-bottom:16px; margin-bottom:20px; }
+    .resume-header h2 { font-size:18px; font-weight:800; color:#0f172a; }
+    .resume-header p  { font-size:12px; color:#64748b; }
+    .resume-section { margin-bottom:16px; }
+    .resume-section h3 { font-size:12px; font-weight:700; color:#0ea5e9; letter-spacing:1px; text-transform:uppercase; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:8px; }
+    .resume-row { display:grid; grid-template-columns:160px 1fr; gap:4px; font-size:13px; padding:3px 0; }
+    .resume-row span:first-child { color:#64748b; font-weight:600; }
+    @media print { body > *:not(.resume-print) { display:none; } .resume-print { border:none; box-shadow:none; } }
+  </style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">📄 Resume Medis</div>
+      <div class="page-subtitle">Ringkasan kondisi, diagnosis, tindakan, dan hasil pelayanan pasien</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">➕ Buat Resume</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Cari nama pasien atau nomor RM..." oninput="renderTable()">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📄 Daftar Resume Medis</span>
+        <span class="text-sm text-muted" id="totalCount"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th>Tanggal</th><th>Pasien</th><th>Dokter</th><th>Diagnosis</th>
+              <th>Tindakan</th><th>Status Pulang</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="padding:16px 22px;border-top:1px solid var(--border)">
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Buat Resume -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Buat Resume Medis</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Pasien *</label>
+          <select class="form-control" id="fPasien" onchange="onPasienChange()">
+            <option value="">-- Pilih Pasien --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kunjungan</label>
+          <select class="form-control" id="fKunjungan">
+            <option value="">-- Pilih Kunjungan --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Resume *</label>
+          <input type="date" class="form-control" id="fTanggal">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Dokter Penanggung Jawab</label>
+          <select class="form-control" id="fDokter">
+            <option>dr. Andi Wijaya, Sp.PD</option>
+            <option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option>
+            <option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status Pulang</label>
+          <select class="form-control" id="fStatusPulang">
+            <option>Pulang Sembuh</option>
+            <option>Pulang Belum Sembuh</option>
+            <option>Dirujuk</option>
+            <option>Pulang Paksa</option>
+            <option>Meninggal</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kondisi Masuk</label>
+        <textarea class="form-control" id="fKondisiMasuk" placeholder="Deskripsi kondisi saat pasien datang/masuk..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Hasil Pemeriksaan Penunjang</label>
+        <textarea class="form-control" id="fHasilPemeriksaan" placeholder="Lab, Rontgen, EKG, dsb..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Resume Diagnosis</label>
+        <input class="form-control" id="fResumeDiagnosis" placeholder="Diagnosis akhir / kesimpulan...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Resume Tindakan</label>
+        <textarea class="form-control" id="fResumeTindakan" placeholder="Tindakan-tindakan yang telah dilakukan..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kondisi Keluar / Saat Pulang</label>
+        <textarea class="form-control" id="fKondisiKeluar" placeholder="Kondisi pasien saat diizinkan pulang..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Instruksi / Anjuran Pulang</label>
+        <textarea class="form-control" id="fInstruksi" placeholder="Obat yang dibawa, pantangan, jadwal kontrol..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveResume()">💾 Simpan Resume</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Lihat Resume (Print) -->
+<div class="modal-overlay" id="viewOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">📄 Resume Medis Pasien</span>
+      <div class="d-flex gap-8">
+        <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Cetak</button>
+        <button class="modal-close" onclick="document.getElementById('viewOverlay').classList.remove('show')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="viewBody"></div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  let currentPage = 1;
+  const PER_PAGE = 10;
+  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+
+  function populatePasien() {
+    const sel = document.getElementById('fPasien');
+    sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
+      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+  }
+
+  function onPasienChange() {
+    const pid = document.getElementById('fPasien').value;
+    const kSel = document.getElementById('fKunjungan');
+    kSel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
+      DB.getKunjungan().filter(k => k.pasienId === pid)
+        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`).join('');
+
+    // Auto-fill diagnosis & tindakan
+    const diagnoses = DB.getDiagnosis().filter(d => d.pasienId === pid);
+    const tindakans = DB.getTindakan().filter(t => t.pasienId === pid);
+    if (diagnoses.length) {
+      document.getElementById('fResumeDiagnosis').value = diagnoses.map(d => `${d.kodeICD} – ${d.namaDiagnosis}`).join('; ');
+    }
+    if (tindakans.length) {
+      document.getElementById('fResumeTindakan').value = tindakans.map(t => t.namaTindakan).join(', ');
+    }
+    const pems = DB.getPemeriksaan().filter(x => x.pasienId === pid);
+    if (pems.length) {
+      const pe = pems[pems.length-1];
+      document.getElementById('fHasilPemeriksaan').value =
+        `TD: ${pe.tekananDarah||'-'}, Nadi: ${pe.nadi||'-'}x/mnt, Suhu: ${pe.suhu||'-'}°C, SpO₂: ${pe.saturasi||'-'}%`;
+      document.getElementById('fKondisiMasuk').value = pe.keluhanUtama || '';
+    }
+  }
+
+  function getFiltered() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    return DB.getResume().filter(r => {
+      const p = DB.findPasien(r.pasienId);
+      return !q || p?.nama?.toLowerCase().includes(q) || p?.noRM?.toLowerCase().includes(q);
+    }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function renderTable() {
+    const data = getFiltered();
+    const totalPages = Math.ceil(data.length / PER_PAGE) || 1;
+    if (currentPage > totalPages) currentPage = 1;
+    const page = data.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+    document.getElementById('totalCount').textContent = `${data.length} resume`;
+
+    const tbody = document.getElementById('tableBody');
+    if (!page.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📄</div><h3>Belum ada resume medis</h3><p>Buat resume untuk merangkum hasil pelayanan pasien</p></div></td></tr>`;
+    } else {
+      tbody.innerHTML = page.map(r => {
+        const p = DB.findPasien(r.pasienId);
+        const sp = { 'Pulang Sembuh':'badge-success','Dirujuk':'badge-warning','Meninggal':'badge-danger','Pulang Paksa':'badge-danger','Pulang Belum Sembuh':'badge-warning' };
+        return `<tr>
+          <td class="text-sm">${formatDate(r.tanggal)}</td>
+          <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
+          <td class="text-sm">${r.dokter||'-'}</td>
+          <td class="text-sm" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.resumeDiagnosis||'-'}</td>
+          <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.resumeTindakan||'-'}</td>
+          <td><span class="badge ${sp[r.statusPulang]||'badge-gray'}">${r.statusPulang||'-'}</span></td>
+          <td><div class="d-flex gap-8">
+            <button class="btn btn-sm" style="background:#d1fae5;color:#065f46" onclick="viewResume('${r.id}')">📄 Lihat</button>
+            <button class="btn btn-warning btn-sm" onclick="editResume('${r.id}')">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="hapus('${r.id}')">🗑</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    const pg = document.getElementById('pagination');
+    pg.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = `page-btn${i===currentPage?' active':''}`;
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; renderTable(); };
+      pg.appendChild(btn);
+    }
+  }
+
+  function viewResume(id) {
+    const r = DB.getResume().find(x => x.id === id);
+    const p = DB.findPasien(r.pasienId);
+    const color = avatarColor(p?.nama||'?');
+    document.getElementById('viewBody').innerHTML = `
+      <div class="resume-print">
+        <div class="resume-header">
+          <h2>🏥 SIMRS – Rekam Medis Elektronik</h2>
+          <p>Rumah Sakit Umum Daerah | Jl. Kesehatan No.1 | Telp: (031) 123-4567</p>
+          <p style="margin-top:4px;font-weight:700;font-size:14px">RESUME MEDIS PASIEN</p>
+        </div>
+        <div class="resume-section">
+          <h3>Identitas Pasien</h3>
+          <div class="resume-row"><span>Nama</span><span>${p?.nama||'-'}</span></div>
+          <div class="resume-row"><span>No. Rekam Medis</span><span>${p?.noRM||'-'}</span></div>
+          <div class="resume-row"><span>NIK</span><span>${p?.nik||'-'}</span></div>
+          <div class="resume-row"><span>Tanggal Lahir</span><span>${formatDate(p?.tanggalLahir)} (${calcAge(p?.tanggalLahir)})</span></div>
+          <div class="resume-row"><span>Jenis Kelamin</span><span>${p?.jenisKelamin||'-'}</span></div>
+          <div class="resume-row"><span>Alamat</span><span>${p?.alamat||'-'}</span></div>
+          <div class="resume-row"><span>Alergi</span><span style="color:${p?.alergi&&p.alergi!=='-'?'#ef4444':'inherit'}">${p?.alergi||'-'}</span></div>
+        </div>
+        <div class="resume-section">
+          <h3>Informasi Kunjungan</h3>
+          <div class="resume-row"><span>Tanggal Resume</span><span>${formatDate(r.tanggal)}</span></div>
+          <div class="resume-row"><span>Dokter DPJP</span><span>${r.dokter||'-'}</span></div>
+          <div class="resume-row"><span>Status Pulang</span><span style="font-weight:700">${r.statusPulang||'-'}</span></div>
+        </div>
+        <div class="resume-section">
+          <h3>Kondisi Masuk & Pemeriksaan</h3>
+          <div class="resume-row"><span>Kondisi Masuk</span><span>${r.kondisiMasuk||'-'}</span></div>
+          <div class="resume-row"><span>Hasil Pemeriksaan</span><span>${r.hasilPemeriksaan||'-'}</span></div>
+        </div>
+        <div class="resume-section">
+          <h3>Diagnosis & Tindakan</h3>
+          <div class="resume-row"><span>Diagnosis</span><span style="font-weight:600">${r.resumeDiagnosis||'-'}</span></div>
+          <div class="resume-row"><span>Tindakan</span><span>${r.resumeTindakan||'-'}</span></div>
+        </div>
+        <div class="resume-section">
+          <h3>Kondisi Keluar & Instruksi</h3>
+          <div class="resume-row"><span>Kondisi Keluar</span><span>${r.kondisiKeluar||'-'}</span></div>
+          <div class="resume-row"><span>Instruksi Pulang</span><span>${r.instruksiPulang||'-'}</span></div>
+        </div>
+        <div style="margin-top:40px;text-align:right;font-size:12px">
+          <p>Dicetak: ${new Date().toLocaleDateString('id-ID', {day:'2-digit',month:'long',year:'numeric'})}</p>
+          <p style="margin-top:60px">________________________</p>
+          <p><strong>${r.dokter||'Dokter Penanggung Jawab'}</strong></p>
+        </div>
+      </div>
+    `;
+    document.getElementById('viewOverlay').classList.add('show');
+  }
+
+  function openModal() { populatePasien(); document.getElementById('modalTitle').textContent = 'Buat Resume Medis'; document.getElementById('modalOverlay').classList.add('show'); }
+  function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); document.getElementById('editId').value = ''; }
+
+  function saveResume() {
+    const pid = document.getElementById('fPasien').value;
+    if (!pid) { showToast('Pilih pasien!', 'danger'); return; }
+    const data = {
+      pasienId: pid,
+      kunjunganId: document.getElementById('fKunjungan').value,
+      tanggal: document.getElementById('fTanggal').value,
+      dokter: document.getElementById('fDokter').value,
+      statusPulang: document.getElementById('fStatusPulang').value,
+      kondisiMasuk: document.getElementById('fKondisiMasuk').value,
+      hasilPemeriksaan: document.getElementById('fHasilPemeriksaan').value,
+      resumeDiagnosis: document.getElementById('fResumeDiagnosis').value,
+      resumeTindakan: document.getElementById('fResumeTindakan').value,
+      kondisiKeluar: document.getElementById('fKondisiKeluar').value,
+      instruksiPulang: document.getElementById('fInstruksi').value,
+    };
+    const editId = document.getElementById('editId').value;
+    if (editId) { DB.updateResume(editId, data); showToast('Resume diperbarui!'); }
+    else { DB.addResume(data); showToast('Resume medis berhasil disimpan!'); }
+    closeModal(); renderTable();
+  }
+
+  function editResume(id) {
+    populatePasien();
+    const r = DB.getResume().find(x => x.id === id);
+    if (!r) return;
+    document.getElementById('editId').value = r.id;
+    document.getElementById('fPasien').value = r.pasienId; onPasienChange();
+    document.getElementById('fKunjungan').value = r.kunjunganId;
+    document.getElementById('fTanggal').value = r.tanggal;
+    document.getElementById('fDokter').value = r.dokter;
+    document.getElementById('fStatusPulang').value = r.statusPulang;
+    document.getElementById('fKondisiMasuk').value = r.kondisiMasuk;
+    document.getElementById('fHasilPemeriksaan').value = r.hasilPemeriksaan;
+    document.getElementById('fResumeDiagnosis').value = r.resumeDiagnosis;
+    document.getElementById('fResumeTindakan').value = r.resumeTindakan;
+    document.getElementById('fKondisiKeluar').value = r.kondisiKeluar;
+    document.getElementById('fInstruksi').value = r.instruksiPulang;
+    document.getElementById('modalTitle').textContent = 'Edit Resume Medis';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function hapus(id) {
+    confirmDelete('Hapus resume medis ini?', () => { DB.deleteResume(id); showToast('Dihapus.', 'danger'); renderTable(); });
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
