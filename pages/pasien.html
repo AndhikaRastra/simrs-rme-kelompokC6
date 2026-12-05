@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Pasien – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">👤 Data Pasien</div>
+      <div class="page-subtitle">Manajemen data identitas pasien</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">➕ Tambah Pasien</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <!-- Search & Filter -->
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Cari nama pasien, nomor RM, atau NIK..." oninput="renderTable()">
+          </div>
+          <select class="form-control" id="filterGender" onchange="renderTable()" style="width:140px">
+            <option value="">Semua Gender</option>
+            <option>Laki-laki</option>
+            <option>Perempuan</option>
+          </select>
+          <select class="form-control" id="filterBlood" onchange="renderTable()" style="width:120px">
+            <option value="">Semua Goldar</option>
+            <option>A</option><option>B</option><option>AB</option><option>O</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 Daftar Pasien</span>
+        <span class="text-sm text-muted" id="totalCount"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th>No. RM</th><th>Nama Pasien</th><th>NIK</th><th>Tgl. Lahir / Usia</th>
+              <th>Gender</th><th>Gol. Darah</th><th>No. Telp</th><th>Alergi</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="padding:16px 22px;border-top:1px solid var(--border)">
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah/Edit -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Tambah Pasien Baru</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nama Lengkap *</label>
+          <input class="form-control" id="fNama" placeholder="Nama lengkap pasien" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">NIK *</label>
+          <input class="form-control" id="fNIK" placeholder="16 digit NIK" maxlength="16">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tanggal Lahir *</label>
+          <input type="date" class="form-control" id="fTglLahir">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jenis Kelamin *</label>
+          <select class="form-control" id="fGender">
+            <option>Laki-laki</option><option>Perempuan</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Golongan Darah</label>
+          <select class="form-control" id="fGoldar">
+            <option value="">-</option><option>A</option><option>B</option><option>AB</option><option>O</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">No. Telpon</label>
+          <input class="form-control" id="fTelp" placeholder="08xx-xxxx-xxxx">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Agama</label>
+          <select class="form-control" id="fAgama">
+            <option>Islam</option><option>Kristen</option><option>Katolik</option>
+            <option>Hindu</option><option>Budha</option><option>Konghucu</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status Pernikahan</label>
+          <select class="form-control" id="fStatus">
+            <option>Belum Menikah</option><option>Menikah</option><option>Cerai</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pekerjaan</label>
+        <input class="form-control" id="fPekerjaan" placeholder="Pekerjaan pasien">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Alamat Lengkap</label>
+        <textarea class="form-control" id="fAlamat" placeholder="Alamat lengkap pasien"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Alergi</label>
+          <input class="form-control" id="fAlergi" placeholder="Alergi obat/makanan (isi - jika tidak ada)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catatan Khusus</label>
+          <input class="form-control" id="fCatatan" placeholder="Catatan medis tambahan">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="savePasien()">💾 Simpan Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detail -->
+<div class="modal-overlay" id="detailOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">Detail Rekam Medis Pasien</span>
+      <button class="modal-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeDetail()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  let currentPage = 1;
+  const PER_PAGE = 10;
+
+  function getFiltered() {
+    const q   = document.getElementById('searchInput').value.toLowerCase();
+    const gen = document.getElementById('filterGender').value;
+    const bld = document.getElementById('filterBlood').value;
+    return DB.getPasien().filter(p => {
+      const matchQ = !q || p.nama?.toLowerCase().includes(q) || p.noRM?.toLowerCase().includes(q) || p.nik?.toLowerCase().includes(q);
+      const matchG = !gen || p.jenisKelamin === gen;
+      const matchB = !bld || p.golonganDarah === bld;
+      return matchQ && matchG && matchB;
+    });
+  }
+
+  function renderTable() {
+    const data = getFiltered();
+    const totalPages = Math.ceil(data.length / PER_PAGE);
+    if (currentPage > totalPages) currentPage = 1;
+    const page = data.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+    document.getElementById('totalCount').textContent = `${data.length} pasien ditemukan`;
+
+    const tbody = document.getElementById('tableBody');
+    if (page.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">👤</div><h3>Tidak ada data pasien</h3><p>Tambahkan pasien baru atau ubah kata pencarian</p></div></td></tr>`;
+    } else {
+      tbody.innerHTML = page.map(p => {
+        const color = avatarColor(p.nama);
+        const hasAlergi = p.alergi && p.alergi !== '-';
+        return `<tr>
+          <td><span class="badge badge-info">${p.noRM}</span></td>
+          <td><div class="d-flex align-center gap-8">
+            <div class="avatar" style="background:${color};width:34px;height:34px;font-size:12px">${getInitials(p.nama)}</div>
+            <div><div style="font-weight:600">${p.nama}</div><div class="text-sm text-muted">${p.pekerjaan||''}</div></div>
+          </div></td>
+          <td class="text-sm">${p.nik||'-'}</td>
+          <td class="text-sm">${formatDate(p.tanggalLahir)}<br><span class="text-muted">${calcAge(p.tanggalLahir)}</span></td>
+          <td><span class="badge ${p.jenisKelamin==='Laki-laki'?'badge-info':'badge-purple'}">${p.jenisKelamin}</span></td>
+          <td><span class="badge badge-gray">${p.golonganDarah||'-'}</span></td>
+          <td class="text-sm">${p.noTelp||'-'}</td>
+          <td>${hasAlergi?`<span class="badge badge-danger">⚠ ${p.alergi}</span>`:'<span class="text-muted text-sm">-</span>'}</td>
+          <td>
+            <div class="d-flex gap-8">
+              <button class="btn btn-sm" style="background:#e0f2fe;color:#0284c7" onclick="showDetail('${p.id}')">👁 Detail</button>
+              <button class="btn btn-warning btn-sm" onclick="editPasien('${p.id}')">✏️</button>
+              <button class="btn btn-danger btn-sm" onclick="hapusPasien('${p.id}')">🗑</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    // Pagination
+    const pg = document.getElementById('pagination');
+    pg.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = `page-btn${i===currentPage?' active':''}`;
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; renderTable(); };
+      pg.appendChild(btn);
+    }
+  }
+
+  function openModal(title='Tambah Pasien Baru') {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+    clearForm();
+  }
+
+  function clearForm() {
+    ['fNama','fNIK','fTglLahir','fTelp','fPekerjaan','fAlamat','fAlergi','fCatatan','fGoldar','fGender','fAgama','fStatus','editId']
+      .forEach(id => { const el = document.getElementById(id); if(el) el.value = el.tagName==='SELECT'?el.options[0]?.value||'':''; });
+  }
+
+  function savePasien() {
+    const nama = document.getElementById('fNama').value.trim();
+    if (!nama) { showToast('Nama pasien wajib diisi!', 'danger'); return; }
+    const data = {
+      nama, nik: document.getElementById('fNIK').value,
+      tanggalLahir: document.getElementById('fTglLahir').value,
+      jenisKelamin: document.getElementById('fGender').value,
+      golonganDarah: document.getElementById('fGoldar').value,
+      noTelp: document.getElementById('fTelp').value,
+      agama: document.getElementById('fAgama').value,
+      statusPernikahan: document.getElementById('fStatus').value,
+      pekerjaan: document.getElementById('fPekerjaan').value,
+      alamat: document.getElementById('fAlamat').value,
+      alergi: document.getElementById('fAlergi').value,
+      catatanKhusus: document.getElementById('fCatatan').value,
+    };
+    const editId = document.getElementById('editId').value;
+    if (editId) {
+      DB.updatePasien(editId, data);
+      showToast('Data pasien berhasil diperbarui!');
+    } else {
+      DB.addPasien(data);
+      showToast('Pasien baru berhasil ditambahkan!');
+    }
+    closeModal();
+    renderTable();
+  }
+
+  function editPasien(id) {
+    const p = DB.findPasien(id);
+    if (!p) return;
+    document.getElementById('editId').value = p.id;
+    document.getElementById('fNama').value = p.nama||'';
+    document.getElementById('fNIK').value  = p.nik||'';
+    document.getElementById('fTglLahir').value = p.tanggalLahir||'';
+    document.getElementById('fGender').value = p.jenisKelamin||'Laki-laki';
+    document.getElementById('fGoldar').value = p.golonganDarah||'';
+    document.getElementById('fTelp').value = p.noTelp||'';
+    document.getElementById('fAgama').value = p.agama||'Islam';
+    document.getElementById('fStatus').value = p.statusPernikahan||'Belum Menikah';
+    document.getElementById('fPekerjaan').value = p.pekerjaan||'';
+    document.getElementById('fAlamat').value = p.alamat||'';
+    document.getElementById('fAlergi').value = p.alergi||'';
+    document.getElementById('fCatatan').value = p.catatanKhusus||'';
+    openModal('Edit Data Pasien');
+  }
+
+  function hapusPasien(id) {
+    const p = DB.findPasien(id);
+    confirmDelete(`Hapus data pasien "${p?.nama}"? Semua rekam medis terkait juga akan dihapus.`, () => {
+      DB.deletePasien(id);
+      showToast('Data pasien berhasil dihapus.', 'danger');
+      renderTable();
+    });
+  }
+
+  function showDetail(id) {
+    const p = DB.findPasien(id);
+    if (!p) return;
+    const kunjungan = DB.getKunjungan().filter(k => k.pasienId === id);
+    const diagnosis = DB.getDiagnosis().filter(d => d.pasienId === id);
+    const tindakan  = DB.getTindakan().filter(t => t.pasienId === id);
+    const color = avatarColor(p.nama);
+
+    document.getElementById('detailBody').innerHTML = `
+      <div style="text-align:center;margin-bottom:24px">
+        <div class="avatar" style="background:${color};width:60px;height:60px;font-size:22px;margin:0 auto 12px">${getInitials(p.nama)}</div>
+        <h3 style="font-size:18px;font-weight:700">${p.nama}</h3>
+        <span class="badge badge-info">${p.noRM}</span>
+        ${p.alergi && p.alergi!=='-' ? `<span class="badge badge-danger" style="margin-left:6px">⚠ Alergi: ${p.alergi}</span>` : ''}
+      </div>
+      <div class="detail-grid mb-24">
+        <div class="detail-item"><label>NIK</label><p>${p.nik||'-'}</p></div>
+        <div class="detail-item"><label>Tanggal Lahir</label><p>${formatDate(p.tanggalLahir)} (${calcAge(p.tanggalLahir)})</p></div>
+        <div class="detail-item"><label>Jenis Kelamin</label><p>${p.jenisKelamin||'-'}</p></div>
+        <div class="detail-item"><label>Golongan Darah</label><p>${p.golonganDarah||'-'}</p></div>
+        <div class="detail-item"><label>No. Telpon</label><p>${p.noTelp||'-'}</p></div>
+        <div class="detail-item"><label>Agama</label><p>${p.agama||'-'}</p></div>
+        <div class="detail-item"><label>Status Pernikahan</label><p>${p.statusPernikahan||'-'}</p></div>
+        <div class="detail-item"><label>Pekerjaan</label><p>${p.pekerjaan||'-'}</p></div>
+        <div class="detail-item" style="grid-column:span 2"><label>Alamat</label><p>${p.alamat||'-'}</p></div>
+        <div class="detail-item"><label>Catatan Khusus</label><p>${p.catatanKhusus||'-'}</p></div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'tabKunjungan')">Riwayat Kunjungan (${kunjungan.length})</div>
+        <div class="tab" onclick="switchTab(this,'tabDiagnosis')">Diagnosis (${diagnosis.length})</div>
+        <div class="tab" onclick="switchTab(this,'tabTindakan')">Tindakan (${tindakan.length})</div>
+      </div>
+      <div id="tabKunjungan">
+        ${kunjungan.length?kunjungan.map(k=>`<div style="padding:10px 0;border-bottom:1px solid #f1f5f9">
+          <div class="d-flex align-center gap-8"><strong>${k.poli}</strong>
+          <span class="badge ${k.status==='Selesai'?'badge-success':k.status==='Dalam Pemeriksaan'?'badge-warning':'badge-info'}">${k.status}</span></div>
+          <div class="text-sm text-muted mt-4">📅 ${formatDate(k.tanggal)} · 👨‍⚕️ ${k.dokter}</div>
+          <div class="text-sm mt-4">💬 ${k.keluhan||'-'}</div>
+        </div>`).join(''):'<p class="text-muted text-sm mt-16">Belum ada riwayat kunjungan</p>'}
+      </div>
+      <div id="tabDiagnosis" style="display:none">
+        ${diagnosis.length?diagnosis.map(d=>`<div style="padding:10px 0;border-bottom:1px solid #f1f5f9">
+          <span class="badge badge-purple">${d.kodeICD}</span>
+          <strong style="margin-left:8px">${d.namaDiagnosis}</strong>
+          <div class="text-sm text-muted mt-4">📅 ${formatDate(d.tanggal)} · ${d.tipeDiagnosis}</div>
+          <div class="text-sm mt-4">${d.catatan||''}</div>
+        </div>`).join(''):'<p class="text-muted text-sm mt-16">Belum ada data diagnosis</p>'}
+      </div>
+      <div id="tabTindakan" style="display:none">
+        ${tindakan.length?tindakan.map(t=>`<div style="padding:10px 0;border-bottom:1px solid #f1f5f9">
+          <strong>${t.namaTindakan}</strong>
+          <span class="badge badge-teal" style="margin-left:8px">${t.kategori}</span>
+          <div class="text-sm text-muted mt-4">📅 ${formatDate(t.tanggal)} · 👨‍⚕️ ${t.dokter}</div>
+          <div class="text-sm mt-4">${t.keterangan||''}</div>
+        </div>`).join(''):'<p class="text-muted text-sm mt-16">Belum ada data tindakan</p>'}
+      </div>
+    `;
+    document.getElementById('detailOverlay').classList.add('show');
+  }
+
+  function switchTab(el, tabId) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    ['tabKunjungan','tabDiagnosis','tabTindakan'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = id===tabId?'block':'none';
+    });
+  }
+
+  function closeDetail() {
+    document.getElementById('detailOverlay').classList.remove('show');
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
