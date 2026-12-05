@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pemeriksaan – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .vital-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 12px; }
+    .vital-box { background: var(--bg); border-radius: var(--radius-sm); padding: 14px; text-align: center; border: 1.5px solid var(--border); }
+    .vital-box .vital-icon { font-size: 20px; margin-bottom: 6px; }
+    .vital-box .vital-value { font-size: 18px; font-weight: 700; color: var(--text); }
+    .vital-box .vital-unit  { font-size: 11px; color: var(--text-muted); }
+    .vital-box .vital-label { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+  </style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">🩺 Pemeriksaan Pasien</div>
+      <div class="page-subtitle">Pencatatan tanda vital dan hasil pemeriksaan fisik</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">➕ Catat Pemeriksaan</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Cari nama pasien atau tanggal..." oninput="renderTable()">
+          </div>
+          <input type="date" class="form-control" id="filterDate" onchange="renderTable()" style="width:160px">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🩺 Data Pemeriksaan</span>
+        <span class="text-sm text-muted" id="totalCount"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th>Tanggal</th><th>Pasien</th><th>TD</th><th>Nadi</th><th>Suhu</th>
+              <th>SpO₂</th><th>BB/TB</th><th>Keluhan Utama</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="padding:16px 22px;border-top:1px solid var(--border)">
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Catat Pemeriksaan</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Pasien *</label>
+          <select class="form-control" id="fPasien" onchange="loadKunjungan()">
+            <option value="">-- Pilih Pasien --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kunjungan</label>
+          <select class="form-control" id="fKunjungan">
+            <option value="">-- Pilih Kunjungan --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Pemeriksaan *</label>
+          <input type="date" class="form-control" id="fTanggal">
+        </div>
+      </div>
+      <div class="mb-16"><strong>🫀 Tanda Vital</strong></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tekanan Darah (mmHg)</label>
+          <input class="form-control" id="fTD" placeholder="Contoh: 120/80">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nadi (x/menit)</label>
+          <input type="number" class="form-control" id="fNadi" placeholder="72">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Suhu (°C)</label>
+          <input type="number" step="0.1" class="form-control" id="fSuhu" placeholder="36.5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Laju Napas (x/menit)</label>
+          <input type="number" class="form-control" id="fRR" placeholder="18">
+        </div>
+        <div class="form-group">
+          <label class="form-label">SpO₂ (%)</label>
+          <input type="number" class="form-control" id="fSpo2" placeholder="98">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Berat Badan (kg)</label>
+          <input type="number" class="form-control" id="fBB" placeholder="60">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tinggi Badan (cm)</label>
+          <input type="number" class="form-control" id="fTB" placeholder="165">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Keluhan Utama</label>
+        <textarea class="form-control" id="fKeluhan" placeholder="Keluhan yang disampaikan pasien..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Riwayat Penyakit Dahulu</label>
+        <textarea class="form-control" id="fRiwayat" placeholder="Penyakit terdahulu, operasi, alergi..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pemeriksaan Fisik</label>
+        <textarea class="form-control" id="fFisik" placeholder="Hasil pemeriksaan fisik (kepala, leher, dada, abdomen, ekstremitas)..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="savePemeriksaan()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">Detail Pemeriksaan</span>
+      <button class="modal-close" onclick="document.getElementById('detailOverlay').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  let currentPage = 1;
+  const PER_PAGE = 10;
+  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+
+  function populatePasien() {
+    const sel = document.getElementById('fPasien');
+    sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
+      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+  }
+
+  function loadKunjungan() {
+    const pid = document.getElementById('fPasien').value;
+    const sel = document.getElementById('fKunjungan');
+    sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
+      DB.getKunjungan().filter(k => k.pasienId === pid)
+        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`).join('');
+  }
+
+  function getFiltered() {
+    const q  = document.getElementById('searchInput').value.toLowerCase();
+    const dt = document.getElementById('filterDate').value;
+    return DB.getPemeriksaan().filter(x => {
+      const p = DB.findPasien(x.pasienId);
+      return (!q || p?.nama?.toLowerCase().includes(q) || x.tanggal?.includes(q))
+          && (!dt || x.tanggal === dt);
+    }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function renderTable() {
+    const data = getFiltered();
+    const totalPages = Math.ceil(data.length / PER_PAGE) || 1;
+    if (currentPage > totalPages) currentPage = 1;
+    const page = data.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+    document.getElementById('totalCount').textContent = `${data.length} data`;
+
+    const tbody = document.getElementById('tableBody');
+    if (!page.length) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">🩺</div><h3>Belum ada data pemeriksaan</h3></div></td></tr>`;
+    } else {
+      tbody.innerHTML = page.map(x => {
+        const p = DB.findPasien(x.pasienId);
+        const imtVal = x.beratBadan && x.tinggiBadan ? (x.beratBadan / ((x.tinggiBadan/100)**2)).toFixed(1) : '-';
+        return `<tr>
+          <td class="text-sm">${formatDate(x.tanggal)}</td>
+          <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
+          <td><span class="badge badge-info">${x.tekananDarah||'-'}</span></td>
+          <td>${x.nadi||'-'}<span class="text-muted text-sm"> x/mnt</span></td>
+          <td>${x.suhu||'-'}<span class="text-muted text-sm"> °C</span></td>
+          <td>${x.saturasi||'-'}<span class="text-muted text-sm"> %</span></td>
+          <td class="text-sm">${x.beratBadan||'-'} kg / ${x.tinggiBadan||'-'} cm<br><span class="text-muted">IMT: ${imtVal}</span></td>
+          <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" class="text-sm">${x.keluhanUtama||'-'}</td>
+          <td><div class="d-flex gap-8">
+            <button class="btn btn-sm" style="background:#e0f2fe;color:#0284c7" onclick="showDetail('${x.id}')">👁</button>
+            <button class="btn btn-warning btn-sm" onclick="editPemeriksaan('${x.id}')">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="hapus('${x.id}')">🗑</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    const pg = document.getElementById('pagination');
+    pg.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = `page-btn${i===currentPage?' active':''}`;
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; renderTable(); };
+      pg.appendChild(btn);
+    }
+  }
+
+  function openModal() {
+    populatePasien();
+    document.getElementById('modalTitle').textContent = 'Catat Pemeriksaan Baru';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+    document.getElementById('editId').value = '';
+  }
+
+  function savePemeriksaan() {
+    const pid = document.getElementById('fPasien').value;
+    if (!pid) { showToast('Pilih pasien!', 'danger'); return; }
+    const data = {
+      pasienId: pid,
+      kunjunganId: document.getElementById('fKunjungan').value,
+      tanggal: document.getElementById('fTanggal').value,
+      tekananDarah: document.getElementById('fTD').value,
+      nadi: document.getElementById('fNadi').value,
+      suhu: document.getElementById('fSuhu').value,
+      respirasiRate: document.getElementById('fRR').value,
+      saturasi: document.getElementById('fSpo2').value,
+      beratBadan: document.getElementById('fBB').value,
+      tinggiBadan: document.getElementById('fTB').value,
+      keluhanUtama: document.getElementById('fKeluhan').value,
+      riwayatPenyakit: document.getElementById('fRiwayat').value,
+      pemeriksaanFisik: document.getElementById('fFisik').value,
+    };
+    const editId = document.getElementById('editId').value;
+    if (editId) { DB.updatePemeriksaan(editId, data); showToast('Data diperbarui!'); }
+    else { DB.addPemeriksaan(data); showToast('Pemeriksaan berhasil disimpan!'); }
+    closeModal();
+    renderTable();
+  }
+
+  function editPemeriksaan(id) {
+    populatePasien();
+    const x = DB.getPemeriksaan().find(e => e.id === id);
+    if (!x) return;
+    document.getElementById('editId').value = x.id;
+    document.getElementById('fPasien').value = x.pasienId; loadKunjungan();
+    document.getElementById('fKunjungan').value = x.kunjunganId;
+    document.getElementById('fTanggal').value = x.tanggal;
+    document.getElementById('fTD').value = x.tekananDarah;
+    document.getElementById('fNadi').value = x.nadi;
+    document.getElementById('fSuhu').value = x.suhu;
+    document.getElementById('fRR').value = x.respirasiRate;
+    document.getElementById('fSpo2').value = x.saturasi;
+    document.getElementById('fBB').value = x.beratBadan;
+    document.getElementById('fTB').value = x.tinggiBadan;
+    document.getElementById('fKeluhan').value = x.keluhanUtama;
+    document.getElementById('fRiwayat').value = x.riwayatPenyakit;
+    document.getElementById('fFisik').value = x.pemeriksaanFisik;
+    document.getElementById('modalTitle').textContent = 'Edit Pemeriksaan';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function hapus(id) {
+    confirmDelete('Hapus data pemeriksaan ini?', () => {
+      DB.deletePemeriksaan(id); showToast('Dihapus.', 'danger'); renderTable();
+    });
+  }
+
+  function showDetail(id) {
+    const x = DB.getPemeriksaan().find(e => e.id === id);
+    const p = DB.findPasien(x.pasienId);
+    const imt = x.beratBadan && x.tinggiBadan ? (x.beratBadan / ((x.tinggiBadan/100)**2)).toFixed(1) : '-';
+    const imtStatus = imt === '-' ? '' : imt < 18.5 ? '(Kurus)' : imt < 25 ? '(Normal)' : imt < 30 ? '(Gemuk)' : '(Obesitas)';
+
+    document.getElementById('detailBody').innerHTML = `
+      <div class="mb-16">
+        <strong style="font-size:16px">${p?.nama||'-'}</strong> · <span class="badge badge-info">${p?.noRM||'-'}</span>
+        <div class="text-sm text-muted mt-4">📅 ${formatDate(x.tanggal)}</div>
+      </div>
+      <div class="mb-16"><strong>🫀 Tanda Vital</strong></div>
+      <div class="vital-grid mb-24">
+        <div class="vital-box"><div class="vital-icon">🫀</div><div class="vital-value">${x.tekananDarah||'-'}</div><div class="vital-unit">mmHg</div><div class="vital-label">Tekanan Darah</div></div>
+        <div class="vital-box"><div class="vital-icon">💓</div><div class="vital-value">${x.nadi||'-'}</div><div class="vital-unit">x/mnt</div><div class="vital-label">Nadi</div></div>
+        <div class="vital-box"><div class="vital-icon">🌡️</div><div class="vital-value">${x.suhu||'-'}</div><div class="vital-unit">°C</div><div class="vital-label">Suhu</div></div>
+        <div class="vital-box"><div class="vital-icon">🫁</div><div class="vital-value">${x.respirasiRate||'-'}</div><div class="vital-unit">x/mnt</div><div class="vital-label">Respirasi</div></div>
+        <div class="vital-box"><div class="vital-icon">🩸</div><div class="vital-value">${x.saturasi||'-'}</div><div class="vital-unit">%</div><div class="vital-label">SpO₂</div></div>
+        <div class="vital-box"><div class="vital-icon">⚖️</div><div class="vital-value">${x.beratBadan||'-'}</div><div class="vital-unit">kg</div><div class="vital-label">Berat Badan</div></div>
+        <div class="vital-box"><div class="vital-icon">📏</div><div class="vital-value">${x.tinggiBadan||'-'}</div><div class="vital-unit">cm</div><div class="vital-label">Tinggi Badan</div></div>
+        <div class="vital-box"><div class="vital-icon">📊</div><div class="vital-value">${imt}</div><div class="vital-unit">${imtStatus}</div><div class="vital-label">IMT</div></div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-item" style="grid-column:span 2"><label>Keluhan Utama</label><p>${x.keluhanUtama||'-'}</p></div>
+        <div class="detail-item" style="grid-column:span 2"><label>Riwayat Penyakit</label><p>${x.riwayatPenyakit||'-'}</p></div>
+        <div class="detail-item" style="grid-column:span 2"><label>Pemeriksaan Fisik</label><p>${x.pemeriksaanFisik||'-'}</p></div>
+      </div>
+    `;
+    document.getElementById('detailOverlay').classList.add('show');
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
