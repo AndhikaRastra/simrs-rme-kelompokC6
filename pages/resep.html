@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resep Obat (E-Resep) – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">💊 Resep Obat (E-Resep)</div>
+      <div class="page-subtitle">Pencatatan terapi obat dan instruksi pemakaian pasien</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">➕ Tambah Resep</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Cari pasien, nama obat, atau dokter..." oninput="renderTable()">
+          </div>
+          <select class="form-control" id="filterStatus" onchange="renderTable()" style="width:170px">
+            <option value="">Semua Status</option>
+            <option>Menunggu Farmasi</option>
+            <option>Sudah Disiapkan</option>
+            <option>Diserahkan</option>
+          </select>
+          <input type="date" class="form-control" id="filterDate" onchange="renderTable()" style="width:160px">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">💊 Daftar Resep Obat</span>
+        <span class="text-sm text-muted" id="totalCount"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th>Tanggal</th><th>Pasien</th><th>Nama Obat</th><th>Aturan Pakai</th>
+              <th>Jumlah</th><th>Dokter</th><th>Status</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="padding:16px 22px;border-top:1px solid var(--border)">
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Tambah Resep Obat</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Pasien *</label>
+          <select class="form-control" id="fPasien" onchange="loadKunjungan()">
+            <option value="">-- Pilih Pasien --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kunjungan</label>
+          <select class="form-control" id="fKunjungan">
+            <option value="">-- Pilih Kunjungan --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Resep *</label>
+          <input type="date" class="form-control" id="fTanggal">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label class="form-label">Nama Obat *</label>
+          <input class="form-control" id="fObat" placeholder="Contoh: Paracetamol 500 mg" list="obatList">
+          <datalist id="obatList">
+            <option>Paracetamol 500 mg</option>
+            <option>Amoxicillin 500 mg</option>
+            <option>Amlodipine 5 mg</option>
+            <option>Metformin 500 mg</option>
+            <option>Omeprazole 20 mg</option>
+            <option>Salbutamol 2 mg</option>
+            <option>Cetirizine 10 mg</option>
+            <option>Ibuprofen 400 mg</option>
+            <option>Captopril 25 mg</option>
+            <option>Azithromycin 500 mg</option>
+            <option>OBH Combi Sirup</option>
+            <option>Vitamin B Complex</option>
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jumlah & Satuan *</label>
+          <input class="form-control" id="fJumlah" placeholder="Contoh: 10 Tablet">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Aturan Pakai *</label>
+          <input class="form-control" id="fAturan" placeholder="Contoh: 3 x 1 sesudah makan" list="aturanList">
+          <datalist id="aturanList">
+            <option>3 x 1 tablet sesudah makan</option>
+            <option>2 x 1 tablet sesudah makan</option>
+            <option>1 x 1 tablet pagi hari</option>
+            <option>1 x 1 tablet malam hari</option>
+            <option>3 x 1 tablet sebelum makan</option>
+            <option>Bila perlu (saat demam/nyeri)</option>
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dokter Penulis Resep</label>
+          <select class="form-control" id="fDokter">
+            <option>dr. Andi Wijaya, Sp.PD</option>
+            <option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option>
+            <option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option>
+            <option>dr. Fajar Nugroho, Sp.S</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status Farmasi</label>
+          <select class="form-control" id="fStatus">
+            <option>Menunggu Farmasi</option>
+            <option>Sudah Disiapkan</option>
+            <option>Diserahkan</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan / Peringatan</label>
+        <textarea class="form-control" id="fCatatan" placeholder="Contoh: Habiskan antibiotik, hindari mengemudi..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveResep()">💾 Simpan Resep</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  let currentPage = 1;
+  const PER_PAGE = 10;
+  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+
+  function populatePasien() {
+    const sel = document.getElementById('fPasien');
+    sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
+      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+  }
+
+  function loadKunjungan() {
+    const pid = document.getElementById('fPasien').value;
+    const sel = document.getElementById('fKunjungan');
+    sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
+      DB.getKunjungan().filter(k => k.pasienId === pid)
+        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli}</option>`).join('');
+  }
+
+  function getFiltered() {
+    const q  = document.getElementById('searchInput').value.toLowerCase();
+    const st = document.getElementById('filterStatus').value;
+    const dt = document.getElementById('filterDate').value;
+    return DB.getResep().filter(r => {
+      const p = DB.findPasien(r.pasienId);
+      return (!q || p?.nama?.toLowerCase().includes(q) || r.namaObat?.toLowerCase().includes(q) || r.dokter?.toLowerCase().includes(q))
+          && (!st || r.status === st)
+          && (!dt || r.tanggal === dt);
+    }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function renderTable() {
+    const data = getFiltered();
+    const totalPages = Math.ceil(data.length / PER_PAGE) || 1;
+    if (currentPage > totalPages) currentPage = 1;
+    const page = data.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+    document.getElementById('totalCount').textContent = `${data.length} resep`;
+
+    const tbody = document.getElementById('tableBody');
+    if (!page.length) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">💊</div><h3>Belum ada data resep obat</h3><p>Tambahkan resep terapi untuk pasien</p></div></td></tr>`;
+    } else {
+      tbody.innerHTML = page.map(r => {
+        const p = DB.findPasien(r.pasienId);
+        const sBadge = r.status === 'Diserahkan' ? 'badge-success' : r.status === 'Sudah Disiapkan' ? 'badge-warning' : 'badge-info';
+        return `<tr>
+          <td class="text-sm">${formatDate(r.tanggal)}</td>
+          <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
+          <td><div style="font-weight:600">${r.namaObat||'-'}</div><div class="text-sm text-muted">${r.catatan||''}</div></td>
+          <td class="text-sm">${r.aturanPakai||'-'}</td>
+          <td><span class="badge badge-teal">${r.jumlah||'-'}</span></td>
+          <td class="text-sm">${r.dokter||'-'}</td>
+          <td><span class="badge ${sBadge}">${r.status||'Menunggu Farmasi'}</span></td>
+          <td><div class="d-flex gap-8">
+            <button class="btn btn-sm" style="background:#d1fae5;color:#065f46" onclick="navigate('resume.html',{pasienId:'${r.pasienId}',kunjunganId:'${r.kunjunganId||''}'})" title="Buat Resume Medis">📄</button>
+            <button class="btn btn-warning btn-sm" onclick="editResep('${r.id}')">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="hapus('${r.id}')">🗑</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    const pg = document.getElementById('pagination');
+    pg.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = `page-btn${i===currentPage?' active':''}`;
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; renderTable(); };
+      pg.appendChild(btn);
+    }
+  }
+
+  function openModal() {
+    populatePasien();
+    document.getElementById('modalTitle').textContent = 'Tambah Resep Obat';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+    document.getElementById('editId').value = '';
+  }
+
+  function saveResep() {
+    const pid = document.getElementById('fPasien').value;
+    const obat = document.getElementById('fObat').value.trim();
+    if (!pid || !obat) { showToast('Pasien dan nama obat wajib diisi!', 'danger'); return; }
+
+    // Peringatan alergi sederhana
+    const pasien = DB.findPasien(pid);
+    if (pasien?.alergi && pasien.alergi !== '-' && obat.toLowerCase().includes(pasien.alergi.toLowerCase())) {
+      if (!confirm(`⚠️ PERINGATAN ALERGI: Pasien memiliki alergi "${pasien.alergi}". Tetap simpan resep?`)) return;
+    }
+
+    const data = {
+      pasienId: pid,
+      kunjunganId: document.getElementById('fKunjungan').value,
+      tanggal: document.getElementById('fTanggal').value,
+      namaObat: obat,
+      jumlah: document.getElementById('fJumlah').value || '10 Tablet',
+      aturanPakai: document.getElementById('fAturan').value || '3 x 1 sesudah makan',
+      dokter: document.getElementById('fDokter').value,
+      status: document.getElementById('fStatus').value,
+      catatan: document.getElementById('fCatatan').value,
+    };
+    const editId = document.getElementById('editId').value;
+    if (editId) { DB.updateResep(editId, data); showToast('Resep diperbarui!'); }
+    else { DB.addResep(data); showToast('Resep obat berhasil disimpan!'); }
+    closeModal(); renderTable();
+  }
+
+  function editResep(id) {
+    populatePasien();
+    const r = DB.getResep().find(x => x.id === id);
+    if (!r) return;
+    document.getElementById('editId').value = r.id;
+    document.getElementById('fPasien').value = r.pasienId; loadKunjungan();
+    document.getElementById('fKunjungan').value = r.kunjunganId || '';
+    document.getElementById('fTanggal').value = r.tanggal;
+    document.getElementById('fObat').value = r.namaObat;
+    document.getElementById('fJumlah').value = r.jumlah;
+    document.getElementById('fAturan').value = r.aturanPakai;
+    document.getElementById('fDokter').value = r.dokter;
+    document.getElementById('fStatus').value = r.status;
+    document.getElementById('fCatatan').value = r.catatan || '';
+    document.getElementById('modalTitle').textContent = 'Edit Resep Obat';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function hapus(id) {
+    confirmDelete('Hapus resep obat ini?', () => {
+      DB.deleteResep(id); showToast('Dihapus.', 'danger'); renderTable();
+    });
+  }
+
+  renderTable();
+
+  // Auto-open dari alur cepat (?pasienId=...)
+  (function initFromQuery() {
+    const params = getParams();
+    if (params.pasienId) {
+      openModal();
+      document.getElementById('fPasien').value = params.pasienId;
+      loadKunjungan();
+      if (params.kunjunganId) document.getElementById('fKunjungan').value = params.kunjunganId;
+    }
+  })();
+</script>
+</body>
+</html>

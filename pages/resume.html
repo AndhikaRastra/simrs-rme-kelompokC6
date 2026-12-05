@@ -136,6 +136,10 @@
         <textarea class="form-control" id="fResumeTindakan" placeholder="Tindakan-tindakan yang telah dilakukan..."></textarea>
       </div>
       <div class="form-group">
+        <label class="form-label">Terapi / Resep Obat Pulang</label>
+        <textarea class="form-control" id="fResumeResep" placeholder="Daftar obat, dosis, dan aturan pakai..."></textarea>
+      </div>
+      <div class="form-group">
         <label class="form-label">Kondisi Keluar / Saat Pulang</label>
         <textarea class="form-control" id="fKondisiKeluar" placeholder="Kondisi pasien saat diizinkan pulang..."></textarea>
       </div>
@@ -185,21 +189,25 @@
       DB.getKunjungan().filter(k => k.pasienId === pid)
         .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`).join('');
 
-    // Auto-fill diagnosis & tindakan
+    // Auto-fill diagnosis, tindakan & resep
     const diagnoses = DB.getDiagnosis().filter(d => d.pasienId === pid);
     const tindakans = DB.getTindakan().filter(t => t.pasienId === pid);
-    if (diagnoses.length) {
-      document.getElementById('fResumeDiagnosis').value = diagnoses.map(d => `${d.kodeICD} – ${d.namaDiagnosis}`).join('; ');
-    }
-    if (tindakans.length) {
-      document.getElementById('fResumeTindakan').value = tindakans.map(t => t.namaTindakan).join(', ');
-    }
+    const reseps    = DB.getResep().filter(r => r.pasienId === pid);
+    document.getElementById('fResumeDiagnosis').value = diagnoses.length
+      ? diagnoses.map(d => `${d.kodeICD} – ${d.namaDiagnosis}`).join('; ') : '';
+    document.getElementById('fResumeTindakan').value = tindakans.length
+      ? tindakans.map(t => t.namaTindakan).join(', ') : '';
+    document.getElementById('fResumeResep').value = reseps.length
+      ? reseps.map(r => `${r.namaObat} (${r.jumlah}) – ${r.aturanPakai}`).join('\n') : '';
     const pems = DB.getPemeriksaan().filter(x => x.pasienId === pid);
     if (pems.length) {
       const pe = pems[pems.length-1];
       document.getElementById('fHasilPemeriksaan').value =
         `TD: ${pe.tekananDarah||'-'}, Nadi: ${pe.nadi||'-'}x/mnt, Suhu: ${pe.suhu||'-'}°C, SpO₂: ${pe.saturasi||'-'}%`;
       document.getElementById('fKondisiMasuk').value = pe.keluhanUtama || '';
+    } else {
+      document.getElementById('fHasilPemeriksaan').value = '';
+      document.getElementById('fKondisiMasuk').value = '';
     }
   }
 
@@ -285,9 +293,10 @@
           <div class="resume-row"><span>Hasil Pemeriksaan</span><span>${r.hasilPemeriksaan||'-'}</span></div>
         </div>
         <div class="resume-section">
-          <h3>Diagnosis & Tindakan</h3>
+          <h3>Diagnosis, Tindakan & Terapi Obat</h3>
           <div class="resume-row"><span>Diagnosis</span><span style="font-weight:600">${r.resumeDiagnosis||'-'}</span></div>
           <div class="resume-row"><span>Tindakan</span><span>${r.resumeTindakan||'-'}</span></div>
+          <div class="resume-row"><span>Terapi / Resep Obat</span><span style="white-space:pre-line">${r.resumeResep||'-'}</span></div>
         </div>
         <div class="resume-section">
           <h3>Kondisi Keluar & Instruksi</h3>
@@ -320,6 +329,7 @@
       hasilPemeriksaan: document.getElementById('fHasilPemeriksaan').value,
       resumeDiagnosis: document.getElementById('fResumeDiagnosis').value,
       resumeTindakan: document.getElementById('fResumeTindakan').value,
+      resumeResep: document.getElementById('fResumeResep').value,
       kondisiKeluar: document.getElementById('fKondisiKeluar').value,
       instruksiPulang: document.getElementById('fInstruksi').value,
     };
@@ -343,6 +353,7 @@
     document.getElementById('fHasilPemeriksaan').value = r.hasilPemeriksaan;
     document.getElementById('fResumeDiagnosis').value = r.resumeDiagnosis;
     document.getElementById('fResumeTindakan').value = r.resumeTindakan;
+    document.getElementById('fResumeResep').value = r.resumeResep || '';
     document.getElementById('fKondisiKeluar').value = r.kondisiKeluar;
     document.getElementById('fInstruksi').value = r.instruksiPulang;
     document.getElementById('modalTitle').textContent = 'Edit Resume Medis';
@@ -354,6 +365,16 @@
   }
 
   renderTable();
+
+  (function initFromQuery() {
+    const params = getParams();
+    if (params.pasienId) {
+      openModal();
+      document.getElementById('fPasien').value = params.pasienId;
+      onPasienChange();
+      if (params.kunjunganId) document.getElementById('fKunjungan').value = params.kunjunganId;
+    }
+  })();
 </script>
 </body>
 </html>
