@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registrasi Kunjungan – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">📋 Registrasi Kunjungan</div>
+      <div class="page-subtitle">Pendaftaran dan riwayat kunjungan pasien</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">➕ Daftarkan Kunjungan</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <!-- Filter Bar -->
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:12px;align-items:center">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Cari nama pasien, poli, atau dokter..." oninput="renderTable()">
+          </div>
+          <select class="form-control" id="filterStatus" onchange="renderTable()" style="width:160px">
+            <option value="">Semua Status</option>
+            <option>Menunggu</option><option>Dalam Pemeriksaan</option><option>Selesai</option>
+          </select>
+          <select class="form-control" id="filterPoli" onchange="renderTable()" style="width:160px">
+            <option value="">Semua Poli</option>
+            <option>Poli Umum</option><option>Poli Jantung</option><option>Poli Paru</option>
+            <option>Poli Anak</option><option>Poli Kandungan</option><option>Poli Bedah</option>
+            <option>Poli Saraf</option><option>Poli THT</option><option>Poli Mata</option>
+            <option>Poli Kulit</option><option>Poli Gigi</option>
+          </select>
+          <input type="date" class="form-control" id="filterDate" onchange="renderTable()" style="width:160px">
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="stats-grid mb-24" id="summaryCards"></div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 Daftar Kunjungan</span>
+        <span class="text-sm text-muted" id="totalCount"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th>No.</th><th>Pasien</th><th>Tanggal</th><th>Poli</th>
+              <th>Dokter</th><th>Keluhan</th><th>Cara Bayar</th><th>Status</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="padding:16px 22px;border-top:1px solid var(--border)">
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Registrasi Kunjungan Baru</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="alert alert-info">ℹ️ Pastikan data pasien sudah terdaftar sebelum melakukan registrasi kunjungan.</div>
+      <div class="form-group">
+        <label class="form-label">Pasien *</label>
+        <select class="form-control" id="fPasien">
+          <option value="">-- Pilih Pasien --</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tanggal Kunjungan *</label>
+          <input type="date" class="form-control" id="fTanggal">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Poli / Unit *</label>
+          <select class="form-control" id="fPoli">
+            <option>Poli Umum</option><option>Poli Jantung</option><option>Poli Paru</option>
+            <option>Poli Anak</option><option>Poli Kandungan</option><option>Poli Bedah</option>
+            <option>Poli Saraf</option><option>Poli THT</option><option>Poli Mata</option>
+            <option>Poli Kulit</option><option>Poli Gigi</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Dokter Penanggun Jawab *</label>
+          <select class="form-control" id="fDokter">
+            <option>dr. Andi Wijaya, Sp.PD</option>
+            <option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option>
+            <option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option>
+            <option>dr. Fajar Nugroho, Sp.S</option>
+            <option>dr. Gita Lestari, Sp.THT</option>
+            <option>dr. Hendra Putra, Sp.M</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cara Bayar</label>
+          <select class="form-control" id="fCaraBayar">
+            <option>BPJS Kesehatan</option><option>BPJS Ketenagakerjaan</option>
+            <option>Umum</option><option>Asuransi Swasta</option><option>Gratis</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Keluhan Utama *</label>
+        <textarea class="form-control" id="fKeluhan" placeholder="Deskripsikan keluhan utama pasien..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-control" id="fStatus">
+          <option>Menunggu</option><option>Dalam Pemeriksaan</option><option>Selesai</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveKunjungan()">💾 Simpan Kunjungan</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  let currentPage = 1;
+  const PER_PAGE = 10;
+
+  // Set today as default filter date
+  document.getElementById('filterDate').value = '';
+  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+
+  // Populate pasien dropdown
+  function populatePasienDropdown() {
+    const sel = document.getElementById('fPasien');
+    const pasienList = DB.getPasien();
+    sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
+      pasienList.map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+  }
+
+  function getFiltered() {
+    const q   = document.getElementById('searchInput').value.toLowerCase();
+    const st  = document.getElementById('filterStatus').value;
+    const pl  = document.getElementById('filterPoli').value;
+    const dt  = document.getElementById('filterDate').value;
+    return DB.getKunjungan().filter(k => {
+      const p = DB.findPasien(k.pasienId);
+      const matchQ = !q || p?.nama?.toLowerCase().includes(q) || k.poli?.toLowerCase().includes(q) || k.dokter?.toLowerCase().includes(q);
+      return matchQ && (!st||k.status===st) && (!pl||k.poli===pl) && (!dt||k.tanggal===dt);
+    }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function renderSummary() {
+    const all = DB.getKunjungan();
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('summaryCards').innerHTML = [
+      { label:'Total Kunjungan', value:all.length, icon:'📋', color:'blue' },
+      { label:'Menunggu', value:all.filter(k=>k.status==='Menunggu').length, icon:'⏳', color:'orange' },
+      { label:'Dalam Pemeriksaan', value:all.filter(k=>k.status==='Dalam Pemeriksaan').length, icon:'🩺', color:'red' },
+      { label:'Selesai Hari Ini', value:all.filter(k=>k.tanggal===today&&k.status==='Selesai').length, icon:'✅', color:'green' },
+    ].map(s=>`<div class="stat-card"><div class="stat-icon ${s.color}">${s.icon}</div><div>
+      <div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div>
+    </div></div>`).join('');
+  }
+
+  function renderTable() {
+    const data = getFiltered();
+    const totalPages = Math.ceil(data.length / PER_PAGE) || 1;
+    if (currentPage > totalPages) currentPage = 1;
+    const page = data.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+    document.getElementById('totalCount').textContent = `${data.length} kunjungan`;
+
+    const tbody = document.getElementById('tableBody');
+    if (!page.length) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📋</div><h3>Tidak ada data kunjungan</h3><p>Daftarkan kunjungan pasien baru</p></div></td></tr>`;
+    } else {
+      tbody.innerHTML = page.map((k,i) => {
+        const p = DB.findPasien(k.pasienId);
+        const statusBadge = k.status==='Selesai'?'badge-success':k.status==='Dalam Pemeriksaan'?'badge-warning':'badge-info';
+        return `<tr>
+          <td class="text-muted text-sm">${(currentPage-1)*PER_PAGE+i+1}</td>
+          <td><div class="d-flex align-center gap-8">
+            <div class="avatar" style="background:${avatarColor(p?.nama||'?')};width:32px;height:32px;font-size:12px">${getInitials(p?.nama||'?')}</div>
+            <div><div style="font-weight:600">${p?.nama||'Unknown'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></div>
+          </div></td>
+          <td class="text-sm">${formatDate(k.tanggal)}</td>
+          <td><span class="badge badge-teal">${k.poli}</span></td>
+          <td class="text-sm">${k.dokter}</td>
+          <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" class="text-sm">${k.keluhan||'-'}</td>
+          <td class="text-sm">${k.caraBayar||'-'}</td>
+          <td><span class="badge ${statusBadge}">${k.status}</span></td>
+          <td><div class="d-flex gap-8">
+            <button class="btn btn-warning btn-sm" onclick="editKunjungan('${k.id}')">✏️</button>
+            <select class="form-control" style="width:150px;padding:4px 8px;font-size:12px" onchange="updateStatus('${k.id}',this.value)">
+              <option${k.status==='Menunggu'?' selected':''}>Menunggu</option>
+              <option${k.status==='Dalam Pemeriksaan'?' selected':''}>Dalam Pemeriksaan</option>
+              <option${k.status==='Selesai'?' selected':''}>Selesai</option>
+            </select>
+            <button class="btn btn-danger btn-sm" onclick="hapusKunjungan('${k.id}')">🗑</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // Pagination
+    const pg = document.getElementById('pagination');
+    pg.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = `page-btn${i===currentPage?' active':''}`;
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; renderTable(); };
+      pg.appendChild(btn);
+    }
+  }
+
+  function updateStatus(id, status) {
+    DB.updateKunjungan(id, { status });
+    showToast(`Status diubah ke: ${status}`);
+    renderTable();
+    renderSummary();
+  }
+
+  function openModal() {
+    populatePasienDropdown();
+    document.getElementById('modalTitle').textContent = 'Registrasi Kunjungan Baru';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+    document.getElementById('editId').value = '';
+  }
+
+  function saveKunjungan() {
+    const pasienId = document.getElementById('fPasien').value;
+    const keluhan  = document.getElementById('fKeluhan').value.trim();
+    if (!pasienId) { showToast('Pilih pasien terlebih dahulu!', 'danger'); return; }
+    if (!keluhan)  { showToast('Keluhan wajib diisi!', 'danger'); return; }
+    const data = {
+      pasienId,
+      tanggal: document.getElementById('fTanggal').value || new Date().toISOString().split('T')[0],
+      poli:    document.getElementById('fPoli').value,
+      dokter:  document.getElementById('fDokter').value,
+      caraBayar: document.getElementById('fCaraBayar').value,
+      keluhan,
+      status:  document.getElementById('fStatus').value,
+    };
+    const editId = document.getElementById('editId').value;
+    if (editId) {
+      DB.updateKunjungan(editId, data);
+      showToast('Data kunjungan diperbarui!');
+    } else {
+      DB.addKunjungan(data);
+      showToast('Kunjungan berhasil didaftarkan!');
+    }
+    closeModal();
+    renderTable();
+    renderSummary();
+  }
+
+  function editKunjungan(id) {
+    populatePasienDropdown();
+    const k = DB.findKunjungan(id);
+    if (!k) return;
+    document.getElementById('editId').value = k.id;
+    document.getElementById('fPasien').value = k.pasienId;
+    document.getElementById('fTanggal').value = k.tanggal;
+    document.getElementById('fPoli').value = k.poli;
+    document.getElementById('fDokter').value = k.dokter;
+    document.getElementById('fCaraBayar').value = k.caraBayar;
+    document.getElementById('fKeluhan').value = k.keluhan;
+    document.getElementById('fStatus').value = k.status;
+    document.getElementById('modalTitle').textContent = 'Edit Kunjungan';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function hapusKunjungan(id) {
+    confirmDelete('Hapus data kunjungan ini?', () => {
+      DB.deleteKunjungan(id);
+      showToast('Kunjungan berhasil dihapus.', 'danger');
+      renderTable();
+      renderSummary();
+    });
+  }
+
+  renderSummary();
+  renderTable();
+</script>
+</body>
+</html>
