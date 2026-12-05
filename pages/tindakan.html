@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tindakan Medis – SIMRS RME</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main-content">
+  <div class="topbar">
+    <div>
+      <div class="page-title">💊 Tindakan Medis</div>
+      <div class="page-subtitle">Pencatatan tindakan dan terapi yang diberikan kepada pasien</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">➕ Tambah Tindakan</button>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <div class="card mb-24">
+      <div class="card-body" style="padding:16px 22px">
+        <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Cari pasien, tindakan, atau dokter..." oninput="renderTable()">
+          </div>
+          <select class="form-control" id="filterKategori" onchange="renderTable()" style="width:160px">
+            <option value="">Semua Kategori</option>
+            <option>Farmakologi</option><option>Prosedur</option><option>Diagnostik</option>
+            <option>Operasi</option><option>Rehabilitasi</option>
+          </select>
+          <select class="form-control" id="filterStatus" onchange="renderTable()" style="width:140px">
+            <option value="">Semua Status</option>
+            <option>Direncanakan</option><option>Sedang Berlangsung</option><option>Selesai</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">💊 Data Tindakan Medis</span>
+        <span class="text-sm text-muted" id="totalCount"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr>
+              <th>Tanggal</th><th>Pasien</th><th>Tindakan</th><th>Kategori</th>
+              <th>Dokter</th><th>Keterangan</th><th>Status</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="padding:16px 22px;border-top:1px solid var(--border)">
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Tambah Tindakan Medis</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Pasien *</label>
+          <select class="form-control" id="fPasien" onchange="loadKunjungan()">
+            <option value="">-- Pilih Pasien --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kunjungan</label>
+          <select class="form-control" id="fKunjungan">
+            <option value="">-- Pilih Kunjungan --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal *</label>
+          <input type="date" class="form-control" id="fTanggal">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label class="form-label">Nama Tindakan *</label>
+          <input class="form-control" id="fNama" placeholder="Nama tindakan medis" list="tindakanList">
+          <datalist id="tindakanList">
+            <option>Injeksi paracetamol IV</option>
+            <option>Nebulisasi bronkodilator</option>
+            <option>Pemasangan infus NaCl 0,9%</option>
+            <option>EKG 12 lead</option>
+            <option>Pemasangan kateter urin</option>
+            <option>Wound care / perawatan luka</option>
+            <option>Aspirasi cairan pleura</option>
+            <option>Pemeriksaan GDA (Gula Darah Acak)</option>
+            <option>Spirometri</option>
+            <option>USG abdomen</option>
+            <option>Rontgen thorax</option>
+            <option>Fisioterapi dada</option>
+            <option>Hemodialisis</option>
+            <option>Transfusi darah</option>
+            <option>Jahit luka (hecting)</option>
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kategori</label>
+          <select class="form-control" id="fKategori">
+            <option>Farmakologi</option><option>Prosedur</option><option>Diagnostik</option>
+            <option>Operasi</option><option>Rehabilitasi</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Dokter Pelaksana</label>
+          <select class="form-control" id="fDokter">
+            <option>dr. Andi Wijaya, Sp.PD</option>
+            <option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option>
+            <option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="fStatus">
+            <option>Direncanakan</option><option>Sedang Berlangsung</option><option>Selesai</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Keterangan / Instruksi</label>
+        <textarea class="form-control" id="fKeterangan" placeholder="Dosis, cara pemberian, atau instruksi lainnya..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveTindakan()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  let currentPage = 1;
+  const PER_PAGE = 10;
+  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+
+  function populatePasien() {
+    const sel = document.getElementById('fPasien');
+    sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
+      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+  }
+
+  function loadKunjungan() {
+    const pid = document.getElementById('fPasien').value;
+    const sel = document.getElementById('fKunjungan');
+    sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
+      DB.getKunjungan().filter(k => k.pasienId === pid)
+        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli}</option>`).join('');
+  }
+
+  function getFiltered() {
+    const q  = document.getElementById('searchInput').value.toLowerCase();
+    const kt = document.getElementById('filterKategori').value;
+    const st = document.getElementById('filterStatus').value;
+    return DB.getTindakan().filter(t => {
+      const p = DB.findPasien(t.pasienId);
+      return (!q || p?.nama?.toLowerCase().includes(q) || t.namaTindakan?.toLowerCase().includes(q) || t.dokter?.toLowerCase().includes(q))
+          && (!kt || t.kategori === kt)
+          && (!st || t.status === st);
+    }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function renderTable() {
+    const data = getFiltered();
+    const totalPages = Math.ceil(data.length / PER_PAGE) || 1;
+    if (currentPage > totalPages) currentPage = 1;
+    const page = data.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+    document.getElementById('totalCount').textContent = `${data.length} data`;
+
+    const tbody = document.getElementById('tableBody');
+    if (!page.length) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">💊</div><h3>Belum ada data tindakan</h3></div></td></tr>`;
+    } else {
+      tbody.innerHTML = page.map(t => {
+        const p = DB.findPasien(t.pasienId);
+        const kBadge = { Farmakologi:'badge-info', Prosedur:'badge-purple', Diagnostik:'badge-teal', Operasi:'badge-danger', Rehabilitasi:'badge-success' };
+        const sBadge = { Selesai:'badge-success', 'Sedang Berlangsung':'badge-warning', Direncanakan:'badge-gray' };
+        return `<tr>
+          <td class="text-sm">${formatDate(t.tanggal)}</td>
+          <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
+          <td style="font-weight:600">${t.namaTindakan||'-'}</td>
+          <td><span class="badge ${kBadge[t.kategori]||'badge-gray'}">${t.kategori||'-'}</span></td>
+          <td class="text-sm">${t.dokter||'-'}</td>
+          <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.keterangan||'-'}</td>
+          <td><span class="badge ${sBadge[t.status]||'badge-gray'}">${t.status||'-'}</span></td>
+          <td><div class="d-flex gap-8">
+            <button class="btn btn-warning btn-sm" onclick="editTindakan('${t.id}')">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="hapus('${t.id}')">🗑</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    const pg = document.getElementById('pagination');
+    pg.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = `page-btn${i===currentPage?' active':''}`;
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; renderTable(); };
+      pg.appendChild(btn);
+    }
+  }
+
+  function openModal() { populatePasien(); document.getElementById('modalTitle').textContent = 'Tambah Tindakan'; document.getElementById('modalOverlay').classList.add('show'); }
+  function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); document.getElementById('editId').value = ''; }
+
+  function saveTindakan() {
+    const pid = document.getElementById('fPasien').value;
+    const nama = document.getElementById('fNama').value.trim();
+    if (!pid || !nama) { showToast('Pasien dan tindakan wajib diisi!', 'danger'); return; }
+    const data = {
+      pasienId: pid,
+      kunjunganId: document.getElementById('fKunjungan').value,
+      tanggal: document.getElementById('fTanggal').value,
+      namaTindakan: nama,
+      kategori: document.getElementById('fKategori').value,
+      dokter: document.getElementById('fDokter').value,
+      status: document.getElementById('fStatus').value,
+      keterangan: document.getElementById('fKeterangan').value,
+    };
+    const editId = document.getElementById('editId').value;
+    if (editId) { DB.updateTindakan(editId, data); showToast('Tindakan diperbarui!'); }
+    else { DB.addTindakan(data); showToast('Tindakan berhasil disimpan!'); }
+    closeModal(); renderTable();
+  }
+
+  function editTindakan(id) {
+    populatePasien();
+    const t = DB.getTindakan().find(x => x.id === id);
+    if (!t) return;
+    document.getElementById('editId').value = t.id;
+    document.getElementById('fPasien').value = t.pasienId; loadKunjungan();
+    document.getElementById('fKunjungan').value = t.kunjunganId;
+    document.getElementById('fTanggal').value = t.tanggal;
+    document.getElementById('fNama').value = t.namaTindakan;
+    document.getElementById('fKategori').value = t.kategori;
+    document.getElementById('fDokter').value = t.dokter;
+    document.getElementById('fStatus').value = t.status;
+    document.getElementById('fKeterangan').value = t.keterangan;
+    document.getElementById('modalTitle').textContent = 'Edit Tindakan';
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function hapus(id) {
+    confirmDelete('Hapus data tindakan ini?', () => {
+      DB.deleteTindakan(id); showToast('Dihapus.', 'danger'); renderTable();
+    });
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
