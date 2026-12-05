@@ -9,9 +9,11 @@
 
 | Nama | NRP | Role |
 |------|-----|------|
-| Andhika Rastra Negara | 5049231115 | Frontend / Logic |
-| (menyusul - anggota 2) | (isi NRP) | Frontend / Design |
-| (menyusul - anggota 3) | (isi NRP) | Data & Testing |
+| Andhika Rastra Negara | 5049231115 | Frontend & Core Logic |
+| MR Hasina Bibi Husen | 5049231058 | Frontend & Modul Kunjungan |
+| Innez Agnelia Aysa Putri Indraswari | 5049231060 | UI/UX & Modul Pemeriksaan |
+| Gilbertha Farah Ormanda | 5049231069 | Modul Diagnosis & Resep |
+| Faiz Arrafi K | 5049231118 | Laporan, Testing & Dokumentasi |
 
 ---
 
@@ -57,6 +59,8 @@ simrs-rme/
 │   ├── pemeriksaan.html        # Pemeriksaan & tanda vital
 │   ├── diagnosis.html          # Diagnosis dokter (ICD-10)
 │   ├── tindakan.html           # Tindakan medis
+│   ├── resep.html              # Resep obat (E-Resep)
+│   ├── riwayat.html            # Timeline riwayat medis pasien
 │   ├── resume.html             # Resume medis (bisa dicetak)
 │   ├── pencarian.html          # Pencarian rekam medis
 │   └── laporan.html            # Laporan & statistik
@@ -118,26 +122,37 @@ simrs-rme/
 - Update status tindakan
 - Filter berdasarkan kategori dan status
 
-### 8. 📄 Resume Medis
-- Buat resume lengkap dengan auto-fill dari data sebelumnya
-- Kondisi masuk, hasil pemeriksaan, diagnosis, tindakan, kondisi keluar
+### 8. 📝 Resep Obat (E-Resep)
+- Pencatatan resep obat (nama obat, jumlah, aturan pakai, status farmasi)
+- Autocomplete nama obat & aturan pakai umum
+- Peringatan otomatis jika obat berpotensi memicu alergi pasien
+- Terhubung langsung ke Resume Medis
+
+### 9. 📜 Riwayat Medis Pasien (Timeline)
+- Tampilan kronologis lengkap per pasien dan per kunjungan
+- Menampilkan identitas, peringatan alergi, vital signs, diagnosis, tindakan, resep, dan resume dalam satu halaman
+- Tombol aksi cepat antar modul tanpa pilih pasien ulang
+
+### 10. 📄 Resume Medis
+- Buat resume lengkap dengan auto-fill dari pemeriksaan, diagnosis, tindakan, dan resep obat
+- Kondisi masuk, hasil pemeriksaan, diagnosis, tindakan, terapi obat, kondisi keluar
 - Instruksi/anjuran pulang
 - Fitur **cetak resume** (print-ready)
 - Status pulang: Pulang Sembuh, Dirujuk, Pulang Paksa, dsb.
 
-### 9. 🔍 Pencarian
+### 11. 🔍 Pencarian
 - Pencarian global di seluruh data (pasien, kunjungan, diagnosis, tindakan)
 - Highlighting kata kunci yang dicari
 - Filter berdasarkan kategori data
 - Tampilan detail lengkap saat diklik
 
-### 10. 📊 Laporan
+### 12. 📊 Laporan
 - Statistik komprehensif dengan grafik batang
 - Distribusi kunjungan per poli, status, cara bayar
 - 10 diagnosis terbanyak
 - Filter periode (hari ini, 7 hari, bulan ini, tahun ini, semua)
 - Rekap tabel pasien dan kunjungan
-- Fitur cetak laporan
+- Export CSV (pasien & kunjungan), Backup/Restore JSON, Reset data, dan cetak laporan
 
 ---
 
