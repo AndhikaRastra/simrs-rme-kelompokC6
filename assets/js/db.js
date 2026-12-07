@@ -241,7 +241,7 @@ const DB = {
 
   // ── Stats ────────────────────────────────────────────────
   stats() {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateISO();
     return {
       totalPasien: this.getPasien().length,
       kunjunganHariIni: this.getKunjungan().filter(k => k.tanggal === today).length,
@@ -271,15 +271,28 @@ function showToast(msg, type = 'success') {
 }
 
 // ── Format Utilities ─────────────────────────────────────────
+function localDateISO(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function parseLocalDate(value) {
+  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(value);
+}
+
 function formatDate(str) {
   if (!str) return '-';
-  const d = new Date(str);
+  const d = parseLocalDate(str);
+  if (Number.isNaN(d.getTime())) return '-';
   return d.toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' });
 }
 
 function calcAge(dob) {
   if (!dob) return '-';
-  const today = new Date(), b = new Date(dob);
+  const today = new Date(), b = parseLocalDate(dob);
   let age = today.getFullYear() - b.getFullYear();
   if (today < new Date(today.getFullYear(), b.getMonth(), b.getDate())) age--;
   return age + ' tahun';
