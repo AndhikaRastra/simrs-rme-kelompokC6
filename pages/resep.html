@@ -162,12 +162,18 @@
 <script>
   let currentPage = 1;
   const PER_PAGE = 10;
-  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fTanggal').value = localDateISO();
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
-      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+      DB.getPasien().map(p => `<option value="${escapeHtml(p.id)}">[${escapeHtml(p.noRM)}] ${escapeHtml(p.nama)}</option>`).join('');
   }
 
   function loadKunjungan() {
@@ -175,7 +181,7 @@
     const sel = document.getElementById('fKunjungan');
     sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
       DB.getKunjungan().filter(k => k.pasienId === pid)
-        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli}</option>`).join('');
+        .map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(formatDate(k.tanggal))} – ${escapeHtml(k.poli)}</option>`).join('');
   }
 
   function getFiltered() {
@@ -184,7 +190,7 @@
     const dt = document.getElementById('filterDate').value;
     return DB.getResep().filter(r => {
       const p = DB.findPasien(r.pasienId);
-      return (!q || p?.nama?.toLowerCase().includes(q) || r.namaObat?.toLowerCase().includes(q) || r.dokter?.toLowerCase().includes(q))
+      return (!q || p?.nama?.toLowerCase().includes(q) || p?.noRM?.toLowerCase().includes(q) || r.namaObat?.toLowerCase().includes(q) || r.dokter?.toLowerCase().includes(q))
           && (!st || r.status === st)
           && (!dt || r.tanggal === dt);
     }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -205,17 +211,17 @@
         const p = DB.findPasien(r.pasienId);
         const sBadge = r.status === 'Diserahkan' ? 'badge-success' : r.status === 'Sudah Disiapkan' ? 'badge-warning' : 'badge-info';
         return `<tr>
-          <td class="text-sm">${formatDate(r.tanggal)}</td>
-          <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
-          <td><div style="font-weight:600">${r.namaObat||'-'}</div><div class="text-sm text-muted">${r.catatan||''}</div></td>
-          <td class="text-sm">${r.aturanPakai||'-'}</td>
-          <td><span class="badge badge-teal">${r.jumlah||'-'}</span></td>
-          <td class="text-sm">${r.dokter||'-'}</td>
-          <td><span class="badge ${sBadge}">${r.status||'Menunggu Farmasi'}</span></td>
+          <td class="text-sm">${escapeHtml(formatDate(r.tanggal))}</td>
+          <td><div style="font-weight:600">${escapeHtml(p?.nama||'-')}</div><div class="text-sm text-muted">${escapeHtml(p?.noRM||'-')}</div></td>
+          <td><div style="font-weight:600">${escapeHtml(r.namaObat||'-')}</div><div class="text-sm text-muted">${escapeHtml(r.catatan||'')}</div></td>
+          <td class="text-sm">${escapeHtml(r.aturanPakai||'-')}</td>
+          <td><span class="badge badge-teal">${escapeHtml(r.jumlah||'-')}</span></td>
+          <td class="text-sm">${escapeHtml(r.dokter||'-')}</td>
+          <td><span class="badge ${sBadge}">${escapeHtml(r.status||'Menunggu Farmasi')}</span></td>
           <td><div class="d-flex gap-8">
-            <button class="btn btn-sm" style="background:#d1fae5;color:#065f46" onclick="navigate('resume.html',{pasienId:'${r.pasienId}',kunjunganId:'${r.kunjunganId||''}'})" title="Buat Resume Medis">📄</button>
-            <button class="btn btn-warning btn-sm" onclick="editResep('${r.id}')">✏️</button>
-            <button class="btn btn-danger btn-sm" onclick="hapus('${r.id}')">🗑</button>
+            <button class="btn btn-sm" style="background:#d1fae5;color:#065f46" data-action="resume" data-pasien-id="${escapeHtml(r.pasienId)}" data-kunjungan-id="${escapeHtml(r.kunjunganId||'')}" title="Buat Resume Medis" aria-label="Buat Resume Medis">📄</button>
+            <button class="btn btn-warning btn-sm" data-action="edit" data-id="${escapeHtml(r.id)}" title="Edit resep" aria-label="Edit resep">✏️</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(r.id)}" title="Hapus resep" aria-label="Hapus resep">🗑</button>
           </div></td>
         </tr>`;
       }).join('');
@@ -233,6 +239,7 @@
   }
 
   function openModal() {
+    resetForm();
     populatePasien();
     document.getElementById('modalTitle').textContent = 'Tambah Resep Obat';
     document.getElementById('modalOverlay').classList.add('show');
@@ -240,30 +247,42 @@
 
   function closeModal() {
     document.getElementById('modalOverlay').classList.remove('show');
+    resetForm();
+  }
+
+  function resetForm() {
+    document.getElementById('modalOverlay').querySelectorAll('input:not([type="hidden"]), textarea').forEach(field => { field.value = ''; });
+    document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
     document.getElementById('editId').value = '';
+    document.getElementById('fTanggal').value = localDateISO();
   }
 
   function saveResep() {
     const pid = document.getElementById('fPasien').value;
     const obat = document.getElementById('fObat').value.trim();
-    if (!pid || !obat) { showToast('Pasien dan nama obat wajib diisi!', 'danger'); return; }
+    const tanggal = document.getElementById('fTanggal').value;
+    const jumlah = document.getElementById('fJumlah').value.trim();
+    const aturanPakai = document.getElementById('fAturan').value.trim();
+    if (!pid || !obat || !tanggal || !jumlah || !aturanPakai) {
+      showToast('Pasien, tanggal, obat, jumlah, dan aturan pakai wajib diisi!', 'danger'); return;
+    }
     const kunjunganId = document.getElementById('fKunjungan').value;
     const kunjungan = DB.findKunjungan(kunjunganId);
     if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
 
-    // Peringatan alergi sederhana
+    // Peringatan ini hanya pengingat; aplikasi demo tidak dapat memverifikasi keamanan obat.
     const pasien = DB.findPasien(pid);
-    if (pasien?.alergi && pasien.alergi !== '-' && obat.toLowerCase().includes(pasien.alergi.toLowerCase())) {
-      if (!confirm(`⚠️ PERINGATAN ALERGI: Pasien memiliki alergi "${pasien.alergi}". Tetap simpan resep?`)) return;
+    if (pasien?.alergi && pasien.alergi !== '-') {
+      if (!confirm(`PERINGATAN: Alergi pasien tercatat: "${pasien.alergi}". Prototipe ini tidak dapat memeriksa kandungan atau reaksi silang. Pastikan resep telah diverifikasi sebelum menyimpan.`)) return;
     }
 
     const data = {
       pasienId: pid,
       kunjunganId,
-      tanggal: document.getElementById('fTanggal').value,
+      tanggal,
       namaObat: obat,
-      jumlah: document.getElementById('fJumlah').value || '10 Tablet',
-      aturanPakai: document.getElementById('fAturan').value || '3 x 1 sesudah makan',
+      jumlah,
+      aturanPakai,
       dokter: document.getElementById('fDokter').value,
       status: document.getElementById('fStatus').value,
       catatan: document.getElementById('fCatatan').value,
@@ -297,6 +316,17 @@
       DB.deleteResep(id); showToast('Dihapus.', 'danger'); renderTable();
     });
   }
+
+  document.getElementById('tableBody').addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    if (button.dataset.action === 'edit') editResep(button.dataset.id);
+    if (button.dataset.action === 'delete') hapus(button.dataset.id);
+    if (button.dataset.action === 'resume') navigate('resume.html', {
+      pasienId: button.dataset.pasienId,
+      kunjunganId: button.dataset.kunjunganId
+    });
+  });
 
   renderTable();
 

@@ -133,7 +133,13 @@
 <script>
   let currentPage = 1;
   const PER_PAGE = 10;
-  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fTanggal').value = localDateISO();
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
 
   // ICD-10 quick suggestions
   const ICD10 = [
@@ -183,7 +189,7 @@
   function populatePasien() {
     const sel = document.getElementById('fPasien');
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
-      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+      DB.getPasien().map(p => `<option value="${escapeHtml(p.id)}">[${escapeHtml(p.noRM)}] ${escapeHtml(p.nama)}</option>`).join('');
   }
 
   function loadKunjungan() {
@@ -191,7 +197,7 @@
     const sel = document.getElementById('fKunjungan');
     sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
       DB.getKunjungan().filter(k => k.pasienId === pid)
-        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli}</option>`).join('');
+        .map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(formatDate(k.tanggal))} – ${escapeHtml(k.poli)}</option>`).join('');
   }
 
   function getFiltered() {
@@ -200,7 +206,7 @@
     const dt = document.getElementById('filterDate').value;
     return DB.getDiagnosis().filter(d => {
       const p = DB.findPasien(d.pasienId);
-      return (!q || p?.nama?.toLowerCase().includes(q) || d.kodeICD?.toLowerCase().includes(q) || d.namaDiagnosis?.toLowerCase().includes(q))
+      return (!q || p?.nama?.toLowerCase().includes(q) || p?.noRM?.toLowerCase().includes(q) || d.kodeICD?.toLowerCase().includes(q) || d.namaDiagnosis?.toLowerCase().includes(q))
           && (!tp || d.tipeDiagnosis === tp)
           && (!dt || d.tanggal === dt);
     }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -221,17 +227,17 @@
         const p = DB.findPasien(d.pasienId);
         const tipeColor = d.tipeDiagnosis==='Utama'?'badge-danger':d.tipeDiagnosis==='Penyerta'?'badge-warning':'badge-purple';
         return `<tr>
-          <td class="text-sm">${formatDate(d.tanggal)}</td>
-          <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
-          <td><span class="badge badge-purple">${d.kodeICD||'-'}</span></td>
-          <td style="font-weight:500;max-width:200px">${d.namaDiagnosis||'-'}</td>
-          <td><span class="badge ${tipeColor}">${d.tipeDiagnosis||'-'}</span></td>
-          <td class="text-sm">${d.dokter||'-'}</td>
-          <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.catatan||'-'}</td>
+          <td class="text-sm">${escapeHtml(formatDate(d.tanggal))}</td>
+          <td><div style="font-weight:600">${escapeHtml(p?.nama||'-')}</div><div class="text-sm text-muted">${escapeHtml(p?.noRM||'-')}</div></td>
+          <td><span class="badge badge-purple">${escapeHtml(d.kodeICD||'-')}</span></td>
+          <td style="font-weight:500;max-width:200px">${escapeHtml(d.namaDiagnosis||'-')}</td>
+          <td><span class="badge ${tipeColor}">${escapeHtml(d.tipeDiagnosis||'-')}</span></td>
+          <td class="text-sm">${escapeHtml(d.dokter||'-')}</td>
+          <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.catatan||'-')}</td>
           <td><div class="d-flex gap-8">
-            <button class="btn btn-sm" style="background:#ccfbf1;color:#134e4a" onclick="navigate('tindakan.html',{pasienId:'${d.pasienId}',kunjunganId:'${d.kunjunganId||''}'})" title="Lanjut ke Tindakan">💊</button>
-            <button class="btn btn-warning btn-sm" onclick="editDiagnosis('${d.id}')">✏️</button>
-            <button class="btn btn-danger btn-sm" onclick="hapus('${d.id}')">🗑</button>
+            <button class="btn btn-sm" style="background:#ccfbf1;color:#134e4a" data-action="tindakan" data-pasien-id="${escapeHtml(d.pasienId)}" data-kunjungan-id="${escapeHtml(d.kunjunganId||'')}" title="Lanjut ke Tindakan" aria-label="Lanjut ke Tindakan">🩹</button>
+            <button class="btn btn-warning btn-sm" data-action="edit" data-id="${escapeHtml(d.id)}" title="Edit diagnosis" aria-label="Edit diagnosis">✏️</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(d.id)}" title="Hapus diagnosis" aria-label="Hapus diagnosis">🗑</button>
           </div></td>
         </tr>`;
       }).join('');
@@ -249,6 +255,7 @@
   }
 
   function openModal() {
+    resetForm();
     populatePasien();
     document.getElementById('modalTitle').textContent = 'Tambah Diagnosis';
     document.getElementById('modalOverlay').classList.add('show');
@@ -256,21 +263,30 @@
 
   function closeModal() {
     document.getElementById('modalOverlay').classList.remove('show');
+    resetForm();
+  }
+
+  function resetForm() {
+    document.getElementById('modalOverlay').querySelectorAll('input:not([type="hidden"]), textarea').forEach(field => { field.value = ''; });
+    document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
     document.getElementById('editId').value = '';
+    document.getElementById('fTanggal').value = localDateISO();
+    document.getElementById('icdSuggest').style.display = 'none';
   }
 
   function saveDiagnosis() {
     const pid = document.getElementById('fPasien').value;
     const nama = document.getElementById('fNamaDiagnosis').value.trim();
-    if (!pid || !nama) { showToast('Pasien dan diagnosis wajib diisi!', 'danger'); return; }
+    const tanggal = document.getElementById('fTanggal').value;
+    if (!pid || !nama || !tanggal) { showToast('Pasien, tanggal, dan diagnosis wajib diisi!', 'danger'); return; }
     const kunjunganId = document.getElementById('fKunjungan').value;
     const kunjungan = DB.findKunjungan(kunjunganId);
     if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
     const data = {
       pasienId: pid,
       kunjunganId,
-      tanggal: document.getElementById('fTanggal').value,
-      kodeICD: document.getElementById('fKodeICD').value,
+      tanggal,
+      kodeICD: document.getElementById('fKodeICD').value.trim(),
       namaDiagnosis: nama,
       tipeDiagnosis: document.getElementById('fTipe').value,
       dokter: document.getElementById('fDokter').value,
@@ -306,6 +322,17 @@
       DB.deleteDiagnosis(id); showToast('Dihapus.', 'danger'); renderTable();
     });
   }
+
+  document.getElementById('tableBody').addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    if (button.dataset.action === 'edit') editDiagnosis(button.dataset.id);
+    if (button.dataset.action === 'delete') hapus(button.dataset.id);
+    if (button.dataset.action === 'tindakan') navigate('tindakan.html', {
+      pasienId: button.dataset.pasienId,
+      kunjunganId: button.dataset.kunjunganId
+    });
+  });
 
   renderTable();
 
