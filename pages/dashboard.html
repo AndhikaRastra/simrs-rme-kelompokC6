@@ -41,10 +41,15 @@
     .activity-item:last-child { border-bottom: none; }
     .activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
-    .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 24px; }
-    .qa-btn { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; cursor: pointer; transition: var(--transition); text-decoration: none; display: block; }
-    .qa-btn:hover { border-color: var(--primary); background: var(--primary-light); transform: translateY(-2px); box-shadow: var(--shadow); }
-    .qa-btn .qa-icon { font-size: 28px; margin-bottom: 8px; }
+    .dashboard-stat-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .quick-actions { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-bottom:24px; }
+    .qa-btn { background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:16px 12px; min-height:104px; text-align:center; transition:var(--transition); text-decoration:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+    .qa-btn:hover { border-color:var(--primary); background:var(--primary-light); transform:translateY(-1px); box-shadow:var(--shadow-md); }
+    .qa-btn .qa-icon { width:36px;height:36px;color:var(--primary-dark);background:var(--primary-light);border-radius:9px;display:grid;place-items:center; }
+    .qa-btn .app-icon { width:21px;height:21px; }
+    @media(max-width:1100px) { .quick-actions {grid-template-columns:repeat(3,minmax(0,1fr));} }
+    @media(max-width:900px) { .dashboard-stat-grid {grid-template-columns:repeat(2,minmax(0,1fr));} }
+    @media(max-width:560px) { .dashboard-stat-grid,.quick-actions {grid-template-columns:repeat(2,minmax(0,1fr));} }
     .qa-btn span { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; }
   </style>
 </head>
@@ -76,17 +81,28 @@
     </div>
 
     <!-- Stats -->
-    <div class="stats-grid" id="statsGrid"></div>
+    <div class="stats-grid dashboard-stat-grid" id="statsGrid"></div>
 
     <!-- Quick Actions -->
-    <div class="quick-actions" id="quickActions"></div>
+    <div class="quick-actions">
+      <a href="pasien.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></div><span>Tambah Pasien</span></a>
+      <a href="kunjungan.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 11h6m-6 4h6"/></svg></div><span>Registrasi Kunjungan</span></a>
+      <a href="pemeriksaan.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v5a4 4 0 0 0 8 0V3M4 3h4m4 0h4m-6 9v2a6 6 0 0 0 12 0v-1"/><circle cx="20" cy="11" r="2"/></svg></div><span>Pemeriksaan</span></a>
+      <a href="diagnosis.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6m-11-11h4"/></svg></div><span>Diagnosis</span></a>
+      <a href="tindakan.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 14 10-10a4 4 0 0 1 6 6L10 20a4 4 0 0 1-6-6Z"/><path d="m8 10 6 6"/></svg></div><span>Tindakan Medis</span></a>
+      <a href="resep.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l4 4v14H4V3h4Zm8 0v5h4M8 12h8m-8 4h5"/></svg></div><span>Resep Obat</span></a>
+      <a href="riwayat.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l4 2"/></svg></div><span>Riwayat Medis</span></a>
+      <a href="resume.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm8 0v5h5M8 13h8"/></svg></div><span>Resume Medis</span></a>
+      <a href="pencarian.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></div><span>Pencarian</span></a>
+      <a href="laporan.html" class="qa-btn"><div class="qa-icon"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m6 10V4m6 16v-7m6 7H2"/></svg></div><span>Laporan</span></a>
+    </div>
 
     <!-- Charts Row -->
     <div class="charts-row">
       <!-- Kunjungan per Poli -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title">📊 Kunjungan per Poli</span>
+          <span class="card-title">Kunjungan per Poli</span>
           <span class="text-sm text-muted">Bulan Ini</span>
         </div>
         <div class="card-body" id="poliChart"></div>
@@ -95,7 +111,7 @@
       <!-- Aktivitas Terbaru -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title">🕐 Aktivitas Terbaru</span>
+          <span class="card-title">Aktivitas Terbaru</span>
         </div>
         <div class="card-body" id="recentActivity"></div>
       </div>
@@ -104,7 +120,7 @@
     <!-- Kunjungan Hari Ini -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title">📋 Kunjungan Hari Ini</span>
+        <span class="card-title">Kunjungan Hari Ini</span>
         <a href="kunjungan.html" class="btn btn-primary btn-sm">Lihat Semua</a>
       </div>
       <div class="card-body" style="padding:0">
@@ -136,17 +152,17 @@
   // Stats
   const stats = DB.stats();
   const statDefs = [
-    { label:'Total Pasien', value: stats.totalPasien, icon:'👤', color:'blue', change:'Pasien terdaftar' },
-    { label:'Kunjungan Hari Ini', value: stats.kunjunganHariIni, icon:'📋', color:'green', change:'Hari ini' },
-    { label:'Kunjungan Bulan Ini', value: stats.kunjunganBulanIni, icon:'📅', color:'orange', change:'Bulan berjalan' },
-    { label:'Resume Medis', value: stats.resumeDibuat, icon:'📄', color:'purple', change:'Total dibuat' },
-    { label:'Menunggu', value: stats.menunggu, icon:'⏳', color:'teal', change:'Antrian aktif' },
-    { label:'Dalam Pemeriksaan', value: stats.dalamPemeriksaan, icon:'🩺', color:'red', change:'Sedang ditangani' },
+    { label:'Total Pasien', value: stats.totalPasien, icon:'patient', color:'blue', change:'Pasien terdaftar' },
+    { label:'Kunjungan Hari Ini', value: stats.kunjunganHariIni, icon:'clipboard', color:'green', change:'Hari ini' },
+    { label:'Kunjungan Bulan Ini', value: stats.kunjunganBulanIni, icon:'chart', color:'orange', change:'Bulan berjalan' },
+    { label:'Resume Medis', value: stats.resumeDibuat, icon:'document', color:'purple', change:'Total dibuat' },
+    { label:'Menunggu', value: stats.menunggu, icon:'history', color:'teal', change:'Antrian aktif' },
+    { label:'Dalam Pemeriksaan', value: stats.dalamPemeriksaan, icon:'stethoscope', color:'red', change:'Sedang ditangani' },
   ];
 
   document.getElementById('statsGrid').innerHTML = statDefs.map(s => `
     <div class="stat-card">
-      <div class="stat-icon ${s.color}">${s.icon}</div>
+      <div class="stat-icon ${s.color}">${sv(s.icon)}</div>
       <div>
         <div class="stat-value">${s.value}</div>
         <div class="stat-label">${s.label}</div>
@@ -167,7 +183,7 @@
   `).join('') || '<div class="empty-state"><p>Belum ada data kunjungan</p></div>';
 
   // Recent activity
-  const allKunjungan = DB.getKunjungan().slice(-6).reverse();
+  const allKunjungan = DB.getKunjungan().slice().sort((a,b) => parseLocalDate(b.tanggal || b.createdAt) - parseLocalDate(a.tanggal || a.createdAt)).slice(0,6);
   document.getElementById('recentActivity').innerHTML = allKunjungan.map(k => {
     const p = DB.findPasien(k.pasienId);
     const color = k.status === 'Selesai' ? 'var(--success)' : k.status === 'Dalam Pemeriksaan' ? 'var(--warning)' : 'var(--primary)';
@@ -182,7 +198,7 @@
   }).join('') || '<div class="empty-state"><p>Belum ada aktivitas</p></div>';
 
   // Today kunjungan
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateISO();
   const todayK = DB.getKunjungan().filter(k => k.tanggal === today);
   const tbody = document.getElementById('todayKunjungan');
   if (todayK.length === 0) {
