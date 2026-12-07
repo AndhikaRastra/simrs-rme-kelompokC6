@@ -20,7 +20,7 @@ function renderSidebar() {
     { label: 'REKAM MEDIS', type: 'label' },
     { icon: '🩺', text: 'Pemeriksaan',         href: 'pemeriksaan.html' },
     { icon: '🔬', text: 'Diagnosis',           href: 'diagnosis.html' },
-    { icon: '💊', text: 'Tindakan Medis',      href: 'tindakan.html' },
+    { icon: '🩹', text: 'Tindakan Medis',      href: 'tindakan.html' },
     { icon: '📝', text: 'Resep Obat',          href: 'resep.html' },
     { icon: '📜', text: 'Riwayat Medis',       href: 'riwayat.html' },
     { icon: '📄', text: 'Resume Medis',        href: 'resume.html' },
