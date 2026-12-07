@@ -261,20 +261,6 @@
     else { DB.addPemeriksaan(data); showToast('Pemeriksaan berhasil disimpan!'); }
     closeModal();
     renderTable();
-
-  (function initFromQuery() {
-    const params = getParams();
-    if (params.pasienId) {
-      openModal();
-      document.getElementById('fPasien').value = params.pasienId;
-      loadKunjungan();
-      if (params.kunjunganId) {
-        document.getElementById('fKunjungan').value = params.kunjunganId;
-        const k = DB.findKunjungan(params.kunjunganId);
-        if (k?.keluhan) document.getElementById('fKeluhan').value = k.keluhan;
-      }
-    }
-  })();
   }
 
   function editPemeriksaan(id) {
