@@ -11,7 +11,7 @@
 <div class="main-content">
   <div class="topbar">
     <div>
-      <div class="page-title">💊 Tindakan Medis</div>
+      <div class="page-title">🩹 Tindakan Medis</div>
       <div class="page-subtitle">Pencatatan tindakan dan terapi yang diberikan kepada pasien</div>
     </div>
     <div class="topbar-right">
@@ -42,7 +42,7 @@
 
     <div class="card">
       <div class="card-header">
-        <span class="card-title">💊 Data Tindakan Medis</span>
+        <span class="card-title">🩹 Data Tindakan Medis</span>
         <span class="text-sm text-muted" id="totalCount"></span>
       </div>
       <div class="card-body" style="padding:0">
@@ -192,7 +192,7 @@
 
     const tbody = document.getElementById('tableBody');
     if (!page.length) {
-      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">💊</div><h3>Belum ada data tindakan</h3></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🩹</div><h3>Belum ada data tindakan</h3></div></td></tr>`;
     } else {
       tbody.innerHTML = page.map(t => {
         const p = DB.findPasien(t.pasienId);
