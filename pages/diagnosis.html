@@ -76,7 +76,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Kunjungan</label>
+          <label class="form-label">Kunjungan *</label>
           <select class="form-control" id="fKunjungan">
             <option value="">-- Pilih Kunjungan --</option>
           </select>
@@ -263,9 +263,12 @@
     const pid = document.getElementById('fPasien').value;
     const nama = document.getElementById('fNamaDiagnosis').value.trim();
     if (!pid || !nama) { showToast('Pasien dan diagnosis wajib diisi!', 'danger'); return; }
+    const kunjunganId = document.getElementById('fKunjungan').value;
+    const kunjungan = DB.findKunjungan(kunjunganId);
+    if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
     const data = {
       pasienId: pid,
-      kunjunganId: document.getElementById('fKunjungan').value,
+      kunjunganId,
       tanggal: document.getElementById('fTanggal').value,
       kodeICD: document.getElementById('fKodeICD').value,
       namaDiagnosis: nama,
@@ -279,15 +282,6 @@
     closeModal();
     renderTable();
 
-  (function initFromQuery() {
-    const params = getParams();
-    if (params.pasienId) {
-      openModal();
-      document.getElementById('fPasien').value = params.pasienId;
-      loadKunjungan();
-      if (params.kunjunganId) document.getElementById('fKunjungan').value = params.kunjunganId;
-    }
-  })();
   }
 
   function editDiagnosis(id) {
