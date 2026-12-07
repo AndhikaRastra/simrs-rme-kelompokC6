@@ -78,7 +78,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Kunjungan</label>
+          <label class="form-label">Kunjungan *</label>
           <select class="form-control" id="fKunjungan">
             <option value="">-- Pilih Kunjungan --</option>
           </select>
@@ -247,6 +247,9 @@
     const pid = document.getElementById('fPasien').value;
     const obat = document.getElementById('fObat').value.trim();
     if (!pid || !obat) { showToast('Pasien dan nama obat wajib diisi!', 'danger'); return; }
+    const kunjunganId = document.getElementById('fKunjungan').value;
+    const kunjungan = DB.findKunjungan(kunjunganId);
+    if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
 
     // Peringatan alergi sederhana
     const pasien = DB.findPasien(pid);
@@ -256,7 +259,7 @@
 
     const data = {
       pasienId: pid,
-      kunjunganId: document.getElementById('fKunjungan').value,
+      kunjunganId,
       tanggal: document.getElementById('fTanggal').value,
       namaObat: obat,
       jumlah: document.getElementById('fJumlah').value || '10 Tablet',
