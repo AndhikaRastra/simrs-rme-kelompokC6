@@ -41,16 +41,11 @@
     .activity-item:last-child { border-bottom: none; }
     .activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
-    .dashboard-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .quick-actions { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-bottom:24px; }
-    .qa-btn { background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); padding:16px 12px; min-height:104px; text-align:center; transition:var(--transition); text-decoration:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
-    .qa-btn:hover { border-color:var(--primary); background:var(--primary-light); transform:translateY(-1px); box-shadow:var(--shadow-md); }
-    .qa-btn .qa-icon { width:36px; height:36px; color:var(--primary-dark); background:var(--primary-light); border-radius:9px; display:grid; place-items:center; }
-    .qa-btn .app-icon { width:21px; height:21px; }
-    .qa-btn span { font-size:12px; font-weight:600; color:var(--text-muted); display:block; }
-    @media(max-width:1100px) { .quick-actions { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-    @media(max-width:900px) { .dashboard-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media(max-width:560px) { .dashboard-stat-grid,.quick-actions { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 24px; }
+    .qa-btn { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; cursor: pointer; transition: var(--transition); text-decoration: none; display: block; }
+    .qa-btn:hover { border-color: var(--primary); background: var(--primary-light); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .qa-btn .qa-icon { font-size: 28px; margin-bottom: 8px; }
+    .qa-btn span { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; }
   </style>
 </head>
 <body>
@@ -81,27 +76,17 @@
     </div>
 
     <!-- Stats -->
-    <div class="stats-grid dashboard-stat-grid" id="statsGrid"></div>
+    <div class="stats-grid" id="statsGrid"></div>
 
     <!-- Quick Actions -->
-    <div class="quick-actions" id="quickActions"></div><span>Tambah Pasien</span></a>
-      <a href="kunjungan.html" class="qa-btn"><div class="qa-icon">📋</div><span>Registrasi Kunjungan</span></a>
-      <a href="pemeriksaan.html" class="qa-btn"><div class="qa-icon">🩺</div><span>Pemeriksaan</span></a>
-      <a href="diagnosis.html" class="qa-btn"><div class="qa-icon">🔬</div><span>Diagnosis</span></a>
-      <a href="tindakan.html" class="qa-btn"><div class="qa-icon">🩹</div><span>Tindakan Medis</span></a>
-      <a href="resep.html" class="qa-btn"><div class="qa-icon">📝</div><span>Resep Obat</span></a>
-      <a href="riwayat.html" class="qa-btn"><div class="qa-icon">📜</div><span>Riwayat Medis</span></a>
-      <a href="resume.html" class="qa-btn"><div class="qa-icon">📄</div><span>Resume Medis</span></a>
-      <a href="pencarian.html" class="qa-btn"><div class="qa-icon">🔍</div><span>Pencarian</span></a>
-      <a href="laporan.html" class="qa-btn"><div class="qa-icon">📊</div><span>Laporan</span></a>
-    </div>
+    <div class="quick-actions" id="quickActions"></div>
 
     <!-- Charts Row -->
     <div class="charts-row">
       <!-- Kunjungan per Poli -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title"> Kunjungan per Poli</span>
+          <span class="card-title">📊 Kunjungan per Poli</span>
           <span class="text-sm text-muted">Bulan Ini</span>
         </div>
         <div class="card-body" id="poliChart"></div>
@@ -110,7 +95,7 @@
       <!-- Aktivitas Terbaru -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title"> Aktivitas Terbaru</span>
+          <span class="card-title">🕐 Aktivitas Terbaru</span>
         </div>
         <div class="card-body" id="recentActivity"></div>
       </div>
@@ -119,7 +104,7 @@
     <!-- Kunjungan Hari Ini -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title"> Kunjungan Hari Ini</span>
+        <span class="card-title">📋 Kunjungan Hari Ini</span>
         <a href="kunjungan.html" class="btn btn-primary btn-sm">Lihat Semua</a>
       </div>
       <div class="card-body" style="padding:0">
@@ -148,23 +133,20 @@
   document.getElementById('welcomeRole').textContent = user.role || '-';
   document.getElementById('dateNow').textContent = new Date().toLocaleDateString('id-ID', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
 
-  const quickActions = [['pasien.html','patient','Tambah Pasien'],['kunjungan.html','clipboard','Registrasi Kunjungan'],['pemeriksaan.html','stethoscope','Pemeriksaan'],['diagnosis.html','diagnosis','Diagnosis'],['tindakan.html','bandage','Tindakan Medis'],['resep.html','prescription','Resep Obat'],['riwayat.html','history','Riwayat Medis'],['resume.html','document','Resume Medis'],['pencarian.html','search','Pencarian'],['laporan.html','chart','Laporan']];
-  document.getElementById('quickActions').innerHTML = quickActions.map(([href,icon,label]) => `<a href="${href}" class="qa-btn"><div class="qa-icon">${iconSvg(icon)}</div><span>${label}</span></a>`).join('');
-
   // Stats
   const stats = DB.stats();
   const statDefs = [
-    { label:'Total Pasien', value: stats.totalPasien, icon:'patient', color:'blue', change:'Pasien terdaftar' },
-    { label:'Kunjungan Hari Ini', value: stats.kunjunganHariIni, icon:'clipboard', color:'green', change:'Hari ini' },
-    { label:'Kunjungan Bulan Ini', value: stats.kunjunganBulanIni, icon:'chart', color:'orange', change:'Bulan berjalan' },
-    { label:'Resume Medis', value: stats.resumeDibuat, icon:'document', color:'purple', change:'Total dibuat' },
-    { label:'Menunggu', value: stats.menunggu, icon:'history', color:'teal', change:'Antrian aktif' },
-    { label:'Dalam Pemeriksaan', value: stats.dalamPemeriksaan, icon:'stethoscope', color:'red', change:'Sedang ditangani' },
+    { label:'Total Pasien', value: stats.totalPasien, icon:'👤', color:'blue', change:'Pasien terdaftar' },
+    { label:'Kunjungan Hari Ini', value: stats.kunjunganHariIni, icon:'📋', color:'green', change:'Hari ini' },
+    { label:'Kunjungan Bulan Ini', value: stats.kunjunganBulanIni, icon:'📅', color:'orange', change:'Bulan berjalan' },
+    { label:'Resume Medis', value: stats.resumeDibuat, icon:'📄', color:'purple', change:'Total dibuat' },
+    { label:'Menunggu', value: stats.menunggu, icon:'⏳', color:'teal', change:'Antrian aktif' },
+    { label:'Dalam Pemeriksaan', value: stats.dalamPemeriksaan, icon:'🩺', color:'red', change:'Sedang ditangani' },
   ];
 
   document.getElementById('statsGrid').innerHTML = statDefs.map(s => `
     <div class="stat-card">
-      <div class="stat-icon ${s.color}">${iconSvg(s.icon)}</div>
+      <div class="stat-icon ${s.color}">${s.icon}</div>
       <div>
         <div class="stat-value">${s.value}</div>
         <div class="stat-label">${s.label}</div>
@@ -185,7 +167,7 @@
   `).join('') || '<div class="empty-state"><p>Belum ada data kunjungan</p></div>';
 
   // Recent activity
-  const allKunjungan = DB.getKunjungan().slice().sort((a,b) => parseLocalDate(b.tanggal || b.createdAt) - parseLocalDate(a.tanggal || a.createdAt)).slice(0, 6);
+  const allKunjungan = DB.getKunjungan().slice(-6).reverse();
   document.getElementById('recentActivity').innerHTML = allKunjungan.map(k => {
     const p = DB.findPasien(k.pasienId);
     const color = k.status === 'Selesai' ? 'var(--success)' : k.status === 'Dalam Pemeriksaan' ? 'var(--warning)' : 'var(--primary)';
@@ -200,7 +182,7 @@
   }).join('') || '<div class="empty-state"><p>Belum ada aktivitas</p></div>';
 
   // Today kunjungan
-  const today = localDateISO();
+  const today = new Date().toISOString().split('T')[0];
   const todayK = DB.getKunjungan().filter(k => k.tanggal === today);
   const tbody = document.getElementById('todayKunjungan');
   if (todayK.length === 0) {
