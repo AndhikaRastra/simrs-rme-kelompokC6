@@ -150,7 +150,7 @@
 
   // Set today as default filter date
   document.getElementById('filterDate').value = '';
-  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fTanggal').value = localDateISO();
 
   // Populate pasien dropdown
   function populatePasienDropdown() {
@@ -174,7 +174,7 @@
 
   function renderSummary() {
     const all = DB.getKunjungan();
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateISO();
     document.getElementById('summaryCards').innerHTML = [
       { label:'Total Kunjungan', value:all.length, icon:'📋', color:'blue' },
       { label:'Menunggu', value:all.filter(k=>k.status==='Menunggu').length, icon:'⏳', color:'orange' },
@@ -239,6 +239,8 @@
   }
 
   function updateStatus(id, status) {
+    const hasResume = DB.getResume().some(r => r.kunjunganId === id);
+    if (hasResume && status !== 'Selesai') { showToast('Kunjungan dengan resume medis harus berstatus Selesai.', 'warning'); renderTable(); return; }
     DB.updateKunjungan(id, { status });
     showToast(`Status diubah ke: ${status}`);
     renderTable();
@@ -261,16 +263,17 @@
     const keluhan  = document.getElementById('fKeluhan').value.trim();
     if (!pasienId) { showToast('Pilih pasien terlebih dahulu!', 'danger'); return; }
     if (!keluhan)  { showToast('Keluhan wajib diisi!', 'danger'); return; }
+    const editId = document.getElementById('editId').value;
+    const requestedStatus = document.getElementById('fStatus').value;
     const data = {
       pasienId,
-      tanggal: document.getElementById('fTanggal').value || new Date().toISOString().split('T')[0],
+      tanggal: document.getElementById('fTanggal').value || localDateISO(),
       poli:    document.getElementById('fPoli').value,
       dokter:  document.getElementById('fDokter').value,
       caraBayar: document.getElementById('fCaraBayar').value,
       keluhan,
-      status:  document.getElementById('fStatus').value,
+      status:  editId && DB.getResume().some(r => r.kunjunganId === editId) ? 'Selesai' : requestedStatus,
     };
-    const editId = document.getElementById('editId').value;
     if (editId) {
       DB.updateKunjungan(editId, data);
       showToast('Data kunjungan diperbarui!');
