@@ -232,28 +232,6 @@ function onKunjunganChange() {
   document.getElementById('fKondisiMasuk').value = p?.keluhanUtama || '';
 }
 
-    // Auto-fill diagnosis, tindakan & resep
-    const diagnoses = DB.getDiagnosis().filter(d => d.pasienId === pid);
-    const tindakans = DB.getTindakan().filter(t => t.pasienId === pid);
-    const reseps    = DB.getResep().filter(r => r.pasienId === pid);
-    document.getElementById('fResumeDiagnosis').value = diagnoses.length
-      ? diagnoses.map(d => `${d.kodeICD} – ${d.namaDiagnosis}`).join('; ') : '';
-    document.getElementById('fResumeTindakan').value = tindakans.length
-      ? tindakans.map(t => t.namaTindakan).join(', ') : '';
-    document.getElementById('fResumeResep').value = reseps.length
-      ? reseps.map(r => `${r.namaObat} (${r.jumlah}) – ${r.aturanPakai}`).join('\n') : '';
-    const pems = DB.getPemeriksaan().filter(x => x.pasienId === pid);
-    if (pems.length) {
-      const pe = pems[pems.length-1];
-      document.getElementById('fHasilPemeriksaan').value =
-        `TD: ${pe.tekananDarah||'-'}, Nadi: ${pe.nadi||'-'}x/mnt, Suhu: ${pe.suhu||'-'}°C, SpO₂: ${pe.saturasi||'-'}%`;
-      document.getElementById('fKondisiMasuk').value = pe.keluhanUtama || '';
-    } else {
-      document.getElementById('fHasilPemeriksaan').value = '';
-      document.getElementById('fKondisiMasuk').value = '';
-    }
-  }
-
   function getFiltered() {
     const q = document.getElementById('searchInput').value.toLowerCase();
     return DB.getResume().filter(r => {
@@ -378,7 +356,7 @@ if (!statusPulang) {
       kunjunganId: kunjunganId,
       tanggal: document.getElementById('fTanggal').value,
       dokter: document.getElementById('fDokter').value,
-      statusPulang: statusPulang
+      statusPulang: statusPulang,
       kondisiMasuk: document.getElementById('fKondisiMasuk').value,
       hasilPemeriksaan: document.getElementById('fHasilPemeriksaan').value,
       resumeDiagnosis: document.getElementById('fResumeDiagnosis').value,
