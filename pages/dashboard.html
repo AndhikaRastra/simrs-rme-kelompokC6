@@ -142,10 +142,7 @@
 <script>
   // Welcome
   const user = JSON.parse(localStorage.getItem('simrs_user') || '{}');
-  const hour = new Date().getHours();
-  const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' : 'Malam';
-  document.getElementById('welcomeMsg').textContent = `Selamat ${greeting}, ${user.name || 'Pengguna'}!`;
-  document.getElementById('welcomeDesc').textContent = `Anda login sebagai ${user.role || 'Staff'}. Semoga hari ini berjalan lancar.`;
+    document.getElementById('welcomeMsg').textContent = `Selamat datang, ${user.name || 'Pengguna'}`;  document.getElementById('welcomeDesc').textContent = `Ringkasan layanan SIMRS RME · ${user.role || 'Petugas'}`;
   document.getElementById('welcomeRole').textContent = user.role || '-';
   document.getElementById('dateNow').textContent = new Date().toLocaleDateString('id-ID', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
 
