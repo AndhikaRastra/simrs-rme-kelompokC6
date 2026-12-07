@@ -88,7 +88,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Kunjungan</label>
-          <select class="form-control" id="fKunjungan">
+          <select class="form-control" id="fKunjungan" onchange="onKunjunganChange()">
             <option value="">-- Pilih Kunjungan --</option>
           </select>
         </div>
@@ -183,11 +183,53 @@
   }
 
   function onPasienChange() {
-    const pid = document.getElementById('fPasien').value;
-    const kSel = document.getElementById('fKunjungan');
-    kSel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-      DB.getKunjungan().filter(k => k.pasienId === pid)
-        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`).join('');
+  const pid = document.getElementById('fPasien').value;
+  const kSel = document.getElementById('fKunjungan');
+
+  kSel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
+    DB.getKunjungan()
+      .filter(k => k.pasienId === pid)
+      .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`)
+      .join('');
+
+  // Kosongkan isian sampai kunjungan dipilih
+  document.getElementById('fResumeDiagnosis').value = '';
+  document.getElementById('fResumeTindakan').value = '';
+  document.getElementById('fResumeResep').value = '';
+  document.getElementById('fHasilPemeriksaan').value = '';
+  document.getElementById('fKondisiMasuk').value = '';
+}
+
+function onKunjunganChange() {
+  const pid = document.getElementById('fPasien').value;
+  const kid = document.getElementById('fKunjungan').value;
+
+  const diagnoses = DB.getDiagnosis().filter(
+    d => d.pasienId === pid && d.kunjunganId === kid
+  );
+  const tindakans = DB.getTindakan().filter(
+    t => t.pasienId === pid && t.kunjunganId === kid
+  );
+  const reseps = DB.getResep().filter(
+    r => r.pasienId === pid && r.kunjunganId === kid
+  );
+  const pemeriksaans = DB.getPemeriksaan().filter(
+    p => p.pasienId === pid && p.kunjunganId === kid
+  );
+
+  document.getElementById('fResumeDiagnosis').value =
+    diagnoses.map(d => `${d.kodeICD || ''} – ${d.namaDiagnosis}`).join('; ');
+  document.getElementById('fResumeTindakan').value =
+    tindakans.map(t => t.namaTindakan).join(', ');
+  document.getElementById('fResumeResep').value =
+    reseps.map(r => `${r.namaObat} (${r.jumlah}) – ${r.aturanPakai}`).join('\n');
+
+  const p = pemeriksaans[pemeriksaans.length - 1];
+  document.getElementById('fHasilPemeriksaan').value = p
+    ? `TD: ${p.tekananDarah || '-'}, Nadi: ${p.nadi || '-'}x/mnt, Suhu: ${p.suhu || '-'}°C, SpO₂: ${p.saturasi || '-'}%`
+    : '';
+  document.getElementById('fKondisiMasuk').value = p?.keluhanUtama || '';
+}
 
     // Auto-fill diagnosis, tindakan & resep
     const diagnoses = DB.getDiagnosis().filter(d => d.pasienId === pid);
