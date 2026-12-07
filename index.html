@@ -91,8 +91,6 @@
 
   document.addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
 
-  // Auto redirect if already logged in
-  if (localStorage.getItem('simrs_user')) window.location.href = 'pages/dashboard.html';
 </script>
 </body>
 </html>
