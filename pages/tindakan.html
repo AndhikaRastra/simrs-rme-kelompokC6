@@ -80,7 +80,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Kunjungan</label>
+          <label class="form-label">Kunjungan *</label>
           <select class="form-control" id="fKunjungan">
             <option value="">-- Pilih Kunjungan --</option>
           </select>
@@ -233,9 +233,12 @@
     const pid = document.getElementById('fPasien').value;
     const nama = document.getElementById('fNama').value.trim();
     if (!pid || !nama) { showToast('Pasien dan tindakan wajib diisi!', 'danger'); return; }
+    const kunjunganId = document.getElementById('fKunjungan').value;
+    const kunjungan = DB.findKunjungan(kunjunganId);
+    if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
     const data = {
       pasienId: pid,
-      kunjunganId: document.getElementById('fKunjungan').value,
+      kunjunganId,
       tanggal: document.getElementById('fTanggal').value,
       namaTindakan: nama,
       kategori: document.getElementById('fKategori').value,
