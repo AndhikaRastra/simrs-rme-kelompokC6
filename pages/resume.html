@@ -88,7 +88,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Kunjungan</label>
-          <select class="form-control" id="fKunjungan" onchange="onKunjunganChange()">
+          <select class="form-control" id="fKunjungan" onchange="onKunjunganChange()" required>
             <option value="">-- Pilih Kunjungan --</option>
           </select>
         </div>
@@ -110,7 +110,8 @@
         </div>
         <div class="form-group">
           <label class="form-label">Status Pulang</label>
-          <select class="form-control" id="fStatusPulang">
+          <select class="form-control" id="fStatusPulang" required>
+            <option value="">-- Pilih Status Pulang --</option>
             <option>Pulang Sembuh</option>
             <option>Pulang Belum Sembuh</option>
             <option>Dirujuk</option>
@@ -361,12 +362,23 @@ function onKunjunganChange() {
   function saveResume() {
     const pid = document.getElementById('fPasien').value;
     if (!pid) { showToast('Pilih pasien!', 'danger'); return; }
+    const kunjunganId = document.getElementById('fKunjungan').value;
+const statusPulang = document.getElementById('fStatusPulang').value;
+
+if (!kunjunganId) {
+  showToast('Pilih kunjungan!', 'danger');
+  return;
+}
+if (!statusPulang) {
+  showToast('Pilih status pulang!', 'danger');
+  return;
+}
     const data = {
       pasienId: pid,
-      kunjunganId: document.getElementById('fKunjungan').value,
+      kunjunganId: kunjunganId,
       tanggal: document.getElementById('fTanggal').value,
       dokter: document.getElementById('fDokter').value,
-      statusPulang: document.getElementById('fStatusPulang').value,
+      statusPulang: statusPulang
       kondisiMasuk: document.getElementById('fKondisiMasuk').value,
       hasilPemeriksaan: document.getElementById('fHasilPemeriksaan').value,
       resumeDiagnosis: document.getElementById('fResumeDiagnosis').value,
