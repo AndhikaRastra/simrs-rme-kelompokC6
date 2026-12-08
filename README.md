@@ -130,7 +130,7 @@ Proyek dibuat dengan HTML, CSS, JavaScript tanpa framework, dan `localStorage` b
 | Andhika Rastra Negara | 5049231115 | Frontend dan logika inti |
 | MR Hasina Bibi Husen | 5049231058 | Frontend dan modul kunjungan |
 | Innez Agnelia Aysa Putri Indraswari | 5049231060 | UI/UX dan modul pemeriksaan |
-| Gilbertha Farah Ormanda | 5049231069 | Penyempurnaan login dan dashboard; modul diagnosis dan resep; integrasi alur klinis; dokumentasi README dan materi presentasi |
+| Gilbertha Farah Ormanda | 5049231069 | Modul diagnosis dan resep |
 | Faiz Arrafi K | 5049231118 | Laporan, pengujian, dan dokumentasi |
 
 **Kelompok C6 — EAS Mata Kuliah Sistem Informasi**
