@@ -248,6 +248,7 @@
   }
 
   function openModal() {
+    resetForm();
     populatePasienDropdown();
     document.getElementById('modalTitle').textContent = 'Registrasi Kunjungan Baru';
     document.getElementById('modalOverlay').classList.add('show');
@@ -255,7 +256,14 @@
 
   function closeModal() {
     document.getElementById('modalOverlay').classList.remove('show');
+    resetForm();
+  }
+
+  function resetForm() {
+    document.getElementById('modalOverlay').querySelectorAll('textarea').forEach(field => { field.value = ''; });
+    document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
     document.getElementById('editId').value = '';
+    document.getElementById('fTanggal').value = localDateISO();
   }
 
   function saveKunjungan() {

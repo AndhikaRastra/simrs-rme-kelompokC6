@@ -272,6 +272,7 @@
     document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
     document.getElementById('editId').value = '';
     document.getElementById('fTanggal').value = localDateISO();
+    document.getElementById('fKunjungan').innerHTML = '<option value="">-- Pilih Kunjungan --</option>';
     document.getElementById('icdSuggest').style.display = 'none';
   }
 

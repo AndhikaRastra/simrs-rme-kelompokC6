@@ -140,13 +140,14 @@
 
   function getFilteredKunjungan() {
     const period = document.getElementById('filterPeriod').value;
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateISO();
     const all = DB.getKunjungan();
     if (period === 'all') return all;
     if (period === 'today') return all.filter(k => k.tanggal === today);
     if (period === 'week') {
-      const d7 = new Date(); d7.setDate(d7.getDate()-7);
-      return all.filter(k => new Date(k.tanggal) >= d7);
+      const fromDate = parseLocalDate(today);
+      fromDate.setDate(fromDate.getDate() - 6);
+      return all.filter(k => parseLocalDate(k.tanggal) >= fromDate && k.tanggal <= today);
     }
     if (period === 'month') return all.filter(k => k.tanggal.startsWith(today.substring(0,7)));
     if (period === 'year')  return all.filter(k => k.tanggal.startsWith(today.substring(0,4)));
@@ -249,7 +250,7 @@
   }
 
   function exportCSV(kind) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateISO();
     if (kind === 'pasien') {
       const rows = DB.getPasien();
       if (!rows.length) { showToast('Belum ada data pasien untuk diexport.', 'warning'); return; }
@@ -273,7 +274,7 @@
   }
 
   function backupJSON() {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateISO();
     downloadFile(`simrs-rme-backup-${today}.json`, JSON.stringify(DB.exportAll(), null, 2), 'application/json');
     showToast('Backup JSON berhasil diunduh!');
   }

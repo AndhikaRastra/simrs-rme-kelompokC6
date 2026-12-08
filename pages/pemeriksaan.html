@@ -157,7 +157,7 @@
 <script>
   let currentPage = 1;
   const PER_PAGE = 10;
-  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fTanggal').value = localDateISO();
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
@@ -228,6 +228,7 @@
   }
 
   function openModal() {
+    resetForm();
     populatePasien();
     document.getElementById('modalTitle').textContent = 'Catat Pemeriksaan Baru';
     document.getElementById('modalOverlay').classList.add('show');
@@ -235,15 +236,28 @@
 
   function closeModal() {
     document.getElementById('modalOverlay').classList.remove('show');
+    resetForm();
+  }
+
+  function resetForm() {
+    document.getElementById('modalOverlay').querySelectorAll('input:not([type="hidden"]), textarea').forEach(field => { field.value = ''; });
+    document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
     document.getElementById('editId').value = '';
+    document.getElementById('fTanggal').value = localDateISO();
+    document.getElementById('fKunjungan').innerHTML = '<option value="">-- Pilih Kunjungan --</option>';
   }
 
   function savePemeriksaan() {
     const pid = document.getElementById('fPasien').value;
     if (!pid) { showToast('Pilih pasien!', 'danger'); return; }
+    const kunjunganId = document.getElementById('fKunjungan').value;
+    if (kunjunganId) {
+      const kunjungan = DB.findKunjungan(kunjunganId);
+      if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
+    }
     const data = {
       pasienId: pid,
-      kunjunganId: document.getElementById('fKunjungan').value,
+      kunjunganId,
       tanggal: document.getElementById('fTanggal').value,
       tekananDarah: document.getElementById('fTD').value,
       nadi: document.getElementById('fNadi').value,

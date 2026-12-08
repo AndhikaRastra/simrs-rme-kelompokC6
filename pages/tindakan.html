@@ -155,7 +155,7 @@
 <script>
   let currentPage = 1;
   const PER_PAGE = 10;
-  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fTanggal').value = localDateISO();
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
@@ -226,8 +226,16 @@
     }
   }
 
-  function openModal() { populatePasien(); document.getElementById('modalTitle').textContent = 'Tambah Tindakan'; document.getElementById('modalOverlay').classList.add('show'); }
-  function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); document.getElementById('editId').value = ''; }
+  function openModal() { resetForm(); populatePasien(); document.getElementById('modalTitle').textContent = 'Tambah Tindakan'; document.getElementById('modalOverlay').classList.add('show'); }
+  function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); resetForm(); }
+
+  function resetForm() {
+    document.getElementById('modalOverlay').querySelectorAll('input:not([type="hidden"]), textarea').forEach(field => { field.value = ''; });
+    document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
+    document.getElementById('editId').value = '';
+    document.getElementById('fTanggal').value = localDateISO();
+    document.getElementById('fKunjungan').innerHTML = '<option value="">-- Pilih Kunjungan --</option>';
+  }
 
   function saveTindakan() {
     const pid = document.getElementById('fPasien').value;

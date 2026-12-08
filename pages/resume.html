@@ -175,7 +175,7 @@
 <script>
   let currentPage = 1;
   const PER_PAGE = 10;
-  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fTanggal').value = localDateISO();
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
@@ -334,27 +334,34 @@ function onKunjunganChange() {
     document.getElementById('viewOverlay').classList.add('show');
   }
 
-  function openModal() { populatePasien(); document.getElementById('modalTitle').textContent = 'Buat Resume Medis'; document.getElementById('modalOverlay').classList.add('show'); }
-  function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); document.getElementById('editId').value = ''; }
+  function openModal() { resetForm(); populatePasien(); document.getElementById('modalTitle').textContent = 'Buat Resume Medis'; document.getElementById('modalOverlay').classList.add('show'); }
+  function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); resetForm(); }
+
+  function resetForm() {
+    document.getElementById('modalOverlay').querySelectorAll('input:not([type="hidden"]), textarea').forEach(field => { field.value = ''; });
+    document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
+    document.getElementById('editId').value = '';
+    document.getElementById('fTanggal').value = localDateISO();
+    document.getElementById('fKunjungan').innerHTML = '<option value="">-- Pilih Kunjungan --</option>';
+  }
 
   function saveResume() {
     const pid = document.getElementById('fPasien').value;
     if (!pid) { showToast('Pilih pasien!', 'danger'); return; }
     const kunjunganId = document.getElementById('fKunjungan').value;
-const statusPulang = document.getElementById('fStatusPulang').value;
-
-if (!kunjunganId) {
-  showToast('Pilih kunjungan!', 'danger');
-  return;
-}
-if (!statusPulang) {
-  showToast('Pilih status pulang!', 'danger');
-  return;
-}
+    const kunjungan = DB.findKunjungan(kunjunganId);
+    const tanggal = document.getElementById('fTanggal').value;
+    const statusPulang = document.getElementById('fStatusPulang').value;
+    if (!kunjunganId || !kunjungan || kunjungan.pasienId !== pid) {
+      showToast('Pilih kunjungan milik pasien ini!', 'danger');
+      return;
+    }
+    if (!tanggal) { showToast('Tanggal resume wajib diisi!', 'danger'); return; }
+    if (!statusPulang) { showToast('Pilih status pulang!', 'danger'); return; }
     const data = {
       pasienId: pid,
       kunjunganId: kunjunganId,
-      tanggal: document.getElementById('fTanggal').value,
+      tanggal,
       dokter: document.getElementById('fDokter').value,
       statusPulang: statusPulang,
       kondisiMasuk: document.getElementById('fKondisiMasuk').value,
@@ -368,6 +375,7 @@ if (!statusPulang) {
     const editId = document.getElementById('editId').value;
     if (editId) { DB.updateResume(editId, data); showToast('Resume diperbarui!'); }
     else { DB.addResume(data); showToast('Resume medis berhasil disimpan!'); }
+    DB.updateKunjungan(kunjunganId, { status: 'Selesai' });
     closeModal(); renderTable();
   }
 
@@ -404,7 +412,10 @@ if (!statusPulang) {
       openModal();
       document.getElementById('fPasien').value = params.pasienId;
       onPasienChange();
-      if (params.kunjunganId) document.getElementById('fKunjungan').value = params.kunjunganId;
+      if (params.kunjunganId) {
+        document.getElementById('fKunjungan').value = params.kunjunganId;
+        onKunjunganChange();
+      }
     }
   })();
 </script>
