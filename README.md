@@ -1,55 +1,138 @@
 # SIMRS RME — Rekam Medis Elektronik
 
-**Versi:** 1.0.0 (demo akademik)  
-**Identitas fasilitas:** belum ditetapkan; nama tampilan saat ini adalah SIMRS RME.
+Prototipe aplikasi web **Sistem Informasi Manajemen Rumah Sakit (SIMRS)** untuk simulasi alur **Rekam Medis Elektronik (RME)**. Proyek ini dibuat sebagai tugas akademik EAS Mata Kuliah Sistem Informasi oleh **Kelompok C6**.
 
-> Proyek EAS Mata Kuliah Sistem Informasi — **Kelompok C6**
+> **Penting:** aplikasi ini hanya untuk demonstrasi akademik. Gunakan data fiktif. Aplikasi belum dirancang untuk pelayanan klinis, penggunaan produksi, atau penyimpanan data pasien sungguhan.
 
-## Anggota Kelompok C6
+## Daftar isi
 
-| Nama | NRP | Peran |
-|---|---:|---|
-| Andhika Rastra Negara | 5049231115 | Frontend & Core Logic |
-| MR Hasina Bibi Husen | 5049231058 | Frontend & Modul Kunjungan |
-| Innez Agnelia Aysa Putri Indraswari | 5049231060 | UI/UX & Modul Pemeriksaan |
-| Gilbertha Farah Ormanda | 5049231069 | Modul Diagnosis & Resep |
-| Faiz Arrafi K | 5049231118 | Laporan, Pengujian & Dokumentasi |
+- [Fitur dan modul](#fitur-dan-modul)
+- [Alur penggunaan](#alur-penggunaan)
+- [Menjalankan aplikasi](#menjalankan-aplikasi)
+- [Akun demo](#akun-demo)
+- [Teknologi dan struktur proyek](#teknologi-dan-struktur-proyek)
+- [Penyimpanan dan pengelolaan data](#penyimpanan-dan-pengelolaan-data)
+- [Batasan dan keamanan](#batasan-dan-keamanan)
+- [Tim pengembang](#tim-pengembang)
 
-## Tentang aplikasi
+## Fitur dan modul
 
-SIMRS RME adalah prototipe web akademik untuk mendemonstrasikan alur pencatatan rekam medis: data pasien, kunjungan, pemeriksaan, diagnosis, tindakan, resep, riwayat, dan resume medis. Aplikasi ini berjalan di browser tanpa backend; data disimpan di `localStorage` perangkat setempat.
+| Modul | Kegunaan |
+|---|---|
+| **Dashboard** | Menampilkan ringkasan data dan akses cepat menuju modul pelayanan. |
+| **Data Pasien** | Menambah, mencari, memperbarui, melihat detail, dan menghapus data pasien demo; informasi alergi dapat dicatat. |
+| **Registrasi Kunjungan** | Mencatat kunjungan pasien, poli, dokter, keluhan, serta status kunjungan. |
+| **Pemeriksaan** | Mencatat hasil pemeriksaan dan tanda vital sebagai bagian dari simulasi pelayanan. |
+| **Diagnosis** | Mencatat diagnosis pada pasien dan kunjungan, termasuk kode ICD-10 dari daftar saran lokal. |
+| **Tindakan Medis** | Mencatat tindakan yang dilakukan dalam kunjungan. |
+| **Resep Obat** | Mencatat obat dan status resep, menautkannya ke diagnosis pada kunjungan terkait, serta menampilkan konfirmasi bila pasien memiliki catatan alergi. |
+| **Riwayat Medis** | Melihat catatan pelayanan pasien dari kunjungan yang tersimpan. |
+| **Resume Medis** | Membuat ringkasan kondisi, pemeriksaan, diagnosis, tindakan, terapi/resep, dan status pulang; resume dapat dilihat dan dicetak. |
+| **Pencarian** | Membantu menemukan data dalam aplikasi. |
+| **Laporan** | Menyajikan ringkasan data, ekspor CSV, serta pencadangan dan pemulihan data JSON. |
 
-## Cara menjalankan
+Nama modul dan cakupan fitur mengikuti prototipe yang tersedia. Data dan proses di dalamnya tidak terhubung ke sistem rumah sakit atau layanan kesehatan eksternal.
 
-1. Unduh atau klon repositori, lalu buka folder proyek di Visual Studio Code.
-2. Jalankan `index.html` dengan ekstensi Live Server (klik kanan berkas → Open with Live Server).
-3. Masuk dengan akun demo berikut:
+## Alur penggunaan
 
-| Username | Password | Peran |
+Alur demonstrasi yang disarankan:
+
+1. Masuk menggunakan salah satu akun demo.
+2. Tambahkan pasien fiktif atau pilih pasien contoh.
+3. Catat kunjungan dan keluhan pasien.
+4. Isi hasil pemeriksaan.
+5. Catat diagnosis pada kunjungan tersebut.
+6. Tambahkan tindakan medis dan resep bila diperlukan.
+7. Tinjau riwayat pasien dan buat resume medis.
+8. Buka laporan untuk melihat ringkasan atau mencoba ekspor/cadangan data.
+
+## Menjalankan aplikasi
+
+### Persiapan
+
+- Komputer dengan browser modern.
+- Visual Studio Code.
+- Ekstensi **Live Server** di Visual Studio Code.
+
+### Langkah menjalankan
+
+1. Unduh repositori sebagai ZIP dari GitHub, lalu ekstrak, atau klon repositori:
+
+   ```bash
+   git clone https://github.com/AndhikaRastra/simrs-rme-kelompokC6.git
+   ```
+
+2. Buka folder hasil ekstrak/klon sebagai folder proyek di Visual Studio Code. Pastikan yang dibuka adalah folder utama yang berisi `index.html`, `pages/`, dan `assets/`.
+3. Di Explorer, klik kanan `index.html`, lalu pilih **Open with Live Server**.
+4. Browser akan membuka halaman masuk aplikasi. Masuk dengan salah satu akun demo di bawah.
+
+Tidak ada proses instalasi paket atau server backend untuk prototipe ini. Membuka file HTML langsung dengan `file://` dapat membuat perpindahan halaman atau penyimpanan browser berperilaku berbeda; jalankan melalui Live Server.
+
+## Akun demo
+
+| Username | Password | Peran tampilan |
 |---|---|---|
 | `admin` | `admin123` | Administrator |
 | `dokter` | `dokter123` | Dokter |
 | `perawat` | `perawat123` | Perawat |
 
-Akun demo tertanam di kode dan hanya untuk demonstrasi; autentikasi tidak memakai server.
+Akun tersebut tertanam di sisi browser sebagai kredensial demonstrasi. Pemilihan peran bukan kontrol akses yang aman dan tidak boleh dianggap sebagai autentikasi atau otorisasi produksi.
 
-## Modul
+## Teknologi dan struktur proyek
 
-- **Dashboard:** statistik, aktivitas terbaru, dan akses cepat ke modul.
-- **Pasien & kunjungan:** data identitas, pendaftaran poli, dokter, dan status antrean.
-- **Pemeriksaan & diagnosis:** catatan klinis, tanda vital, IMT, dan pilihan diagnosis ICD-10.
-- **Tindakan & resep:** resep ditautkan ke diagnosis pasien pada kunjungan yang sama; sistem juga menampilkan peringatan alergi yang tercatat.
-- **Riwayat & resume:** timeline rekam medis, ringkasan otomatis, pratinjau, dan cetak.
-- **Laporan:** ringkasan statistik, ekspor CSV, dan backup/restore JSON.
+Proyek dibuat dengan HTML, CSS, JavaScript tanpa framework, dan `localStorage` browser.
 
-## Teknologi
+```text
+.
+├── index.html              # Halaman masuk
+├── README.md               # Panduan proyek
+├── assets/
+│   ├── css/style.css       # Gaya antarmuka
+│   └── js/
+│       ├── db.js           # Penyimpanan dan fungsi data lokal
+│       └── layout.js       # Navigasi dan tata letak bersama
+└── pages/                  # Halaman modul aplikasi
+    ├── dashboard.html
+    ├── pasien.html
+    ├── kunjungan.html
+    ├── pemeriksaan.html
+    ├── diagnosis.html
+    ├── tindakan.html
+    ├── resep.html
+    ├── riwayat.html
+    ├── resume.html
+    ├── pencarian.html
+    └── laporan.html
+```
 
-HTML, CSS, JavaScript (Vanilla), dan penyimpanan browser `localStorage`.
+## Penyimpanan dan pengelolaan data
 
-## Batasan penggunaan
+- Data tersimpan di `localStorage` pada browser dan perangkat yang digunakan.
+- Data tidak otomatis tersinkron ke GitHub, server, atau perangkat lain.
+- Menghapus data situs/browser dapat menghapus data demo setempat.
+- Gunakan fitur cadangan JSON di modul laporan sebelum mencoba pemulihan data atau berpindah browser.
+- Ekspor CSV digunakan untuk mengunduh ringkasan data yang tersedia di modul laporan.
+- Data seed/contoh dapat dimuat untuk kebutuhan demonstrasi; jangan menganggapnya sebagai data pasien nyata.
 
-- Ini simulasi akademik, bukan sistem untuk pelayanan atau keputusan klinis.
-- Gunakan hanya data fiktif. Jangan masukkan nama, NIK, diagnosis, atau informasi kesehatan orang sungguhan.
-- Data tersimpan hanya di browser/perangkat setempat dan tidak tersinkronisasi otomatis.
-- Aplikasi belum memiliki backend, kontrol akses server, audit log, atau perlindungan data produksi. Jangan gunakan untuk menyimpan rekam medis nyata.
-- Nama rumah sakit/fasilitas belum diberikan sehingga identitas fasilitas belum dicantumkan.
+## Batasan dan keamanan
+
+- Ini adalah **prototipe akademik**, bukan perangkat lunak untuk mendiagnosis, meresepkan, atau mengambil keputusan medis.
+- Gunakan data sintetis/fiktif saja. Jangan masukkan nama, NIK, alamat, diagnosis, resep, atau informasi kesehatan orang sungguhan.
+- Data tersimpan lokal tanpa backend, sinkronisasi, kontrol akses server, audit log, atau tata kelola data klinis.
+- Kredensial demo terlihat di kode dan tidak memiliki perlindungan keamanan yang layak untuk produksi.
+- Saran ICD-10 dan peringatan alergi hanya mendukung simulasi. Aplikasi tidak memvalidasi keputusan klinis, dosis, interaksi obat, kandungan obat, atau reaksi silang.
+- Jangan gunakan hasil aplikasi sebagai rekam medis resmi atau dasar pelayanan pasien.
+
+## Tim pengembang
+
+| Nama | NRP | Kontribusi |
+|---|---:|---|
+| Andhika Rastra Negara | 5049231115 | Frontend dan logika inti |
+| MR Hasina Bibi Husen | 5049231058 | Frontend dan modul kunjungan |
+| Innez Agnelia Aysa Putri Indraswari | 5049231060 | UI/UX dan modul pemeriksaan |
+| Gilbertha Farah Ormanda | 5049231069 | Modul diagnosis dan resep |
+| Faiz Arrafi K | 5049231118 | Laporan, pengujian, dan dokumentasi |
+
+**Kelompok C6 — EAS Mata Kuliah Sistem Informasi**
+
+Versi aplikasi: **1.0.0 (demo akademik)**
