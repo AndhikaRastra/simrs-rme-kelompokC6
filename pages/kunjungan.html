@@ -304,7 +304,10 @@
 
   function hapusKunjungan(id) {
     confirmDelete('Hapus data kunjungan ini?', () => {
-      DB.deleteKunjungan(id);
+      if (!DB.deleteKunjungan(id)) {
+        showToast('Kunjungan memiliki catatan rekam medis. Hapus atau pindahkan catatan terkait terlebih dahulu.', 'danger');
+        return;
+      }
       showToast('Kunjungan berhasil dihapus.', 'danger');
       renderTable();
       renderSummary();

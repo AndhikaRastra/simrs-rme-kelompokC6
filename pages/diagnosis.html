@@ -236,6 +236,7 @@
           <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.catatan||'-')}</td>
           <td><div class="d-flex gap-8">
             <button class="btn btn-sm" style="background:#ccfbf1;color:#134e4a" data-action="tindakan" data-pasien-id="${escapeHtml(d.pasienId)}" data-kunjungan-id="${escapeHtml(d.kunjunganId||'')}" title="Lanjut ke Tindakan" aria-label="Lanjut ke Tindakan">🩹</button>
+            <button class="btn btn-sm" style="background:#dbeafe;color:#1e40af" data-action="resep" data-id="${escapeHtml(d.id)}" data-pasien-id="${escapeHtml(d.pasienId)}" data-kunjungan-id="${escapeHtml(d.kunjunganId||'')}" title="Buat resep untuk diagnosis ini" aria-label="Buat resep untuk diagnosis ini">💊</button>
             <button class="btn btn-warning btn-sm" data-action="edit" data-id="${escapeHtml(d.id)}" title="Edit diagnosis" aria-label="Edit diagnosis">✏️</button>
             <button class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(d.id)}" title="Hapus diagnosis" aria-label="Hapus diagnosis">🗑</button>
           </div></td>
@@ -282,6 +283,13 @@
     const kunjunganId = document.getElementById('fKunjungan').value;
     const kunjungan = DB.findKunjungan(kunjunganId);
     if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
+    const editId = document.getElementById('editId').value;
+    const existing = editId ? DB.getDiagnosis().find(d => d.id === editId) : null;
+    const isLinkedToPrescription = editId && DB.getResep().some(resep => resep.diagnosisId === editId);
+    if (isLinkedToPrescription && (existing?.pasienId !== pid || existing?.kunjunganId !== kunjunganId)) {
+      showToast('Diagnosis ini sudah digunakan resep. Ubah atau hapus resep terkait sebelum memindahkan diagnosis.', 'danger');
+      return;
+    }
     const data = {
       pasienId: pid,
       kunjunganId,
@@ -292,7 +300,6 @@
       dokter: document.getElementById('fDokter').value,
       catatan: document.getElementById('fCatatan').value,
     };
-    const editId = document.getElementById('editId').value;
     if (editId) { DB.updateDiagnosis(editId, data); showToast('Diagnosis diperbarui!'); }
     else { DB.addDiagnosis(data); showToast('Diagnosis berhasil disimpan!'); }
     closeModal();
@@ -318,6 +325,10 @@
   }
 
   function hapus(id) {
+    if (DB.getResep().some(resep => resep.diagnosisId === id)) {
+      showToast('Diagnosis ini masih ditautkan ke resep. Hapus atau ubah tautan resep terlebih dahulu.', 'danger');
+      return;
+    }
     confirmDelete('Hapus data diagnosis ini?', () => {
       DB.deleteDiagnosis(id); showToast('Dihapus.', 'danger'); renderTable();
     });
@@ -331,6 +342,11 @@
     if (button.dataset.action === 'tindakan') navigate('tindakan.html', {
       pasienId: button.dataset.pasienId,
       kunjunganId: button.dataset.kunjunganId
+    });
+    if (button.dataset.action === 'resep') navigate('resep.html', {
+      pasienId: button.dataset.pasienId,
+      kunjunganId: button.dataset.kunjunganId,
+      diagnosisId: button.dataset.id
     });
   });
 

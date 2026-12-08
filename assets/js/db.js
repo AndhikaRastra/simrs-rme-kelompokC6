@@ -69,7 +69,12 @@ const DB = {
   },
 
   deleteKunjungan(id) {
+    const hasLinkedClinicalRecord = [
+      ...this.getPemeriksaan(), ...this.getDiagnosis(), ...this.getTindakan(), ...this.getResep(), ...this.getResume()
+    ].some(record => record.kunjunganId === id);
+    if (hasLinkedClinicalRecord) return false;
     this.setKunjungan(this.getKunjungan().filter(k => k.id !== id));
+    return true;
   },
 
   findKunjungan(id) { return this.getKunjungan().find(k => k.id === id); },

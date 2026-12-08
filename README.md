@@ -38,7 +38,7 @@ Akun demo tertanam di kode dan hanya untuk demonstrasi; autentikasi tidak memaka
 - **Dashboard:** statistik, aktivitas terbaru, dan akses cepat ke modul.
 - **Pasien & kunjungan:** data identitas, pendaftaran poli, dokter, dan status antrean.
 - **Pemeriksaan & diagnosis:** catatan klinis, tanda vital, IMT, dan pilihan diagnosis ICD-10.
-- **Tindakan & resep:** pencatatan tindakan dan resep dengan peringatan alergi yang tercatat.
+- **Tindakan & resep:** resep ditautkan ke diagnosis pasien pada kunjungan yang sama; sistem juga menampilkan peringatan alergi yang tercatat.
 - **Riwayat & resume:** timeline rekam medis, ringkasan otomatis, pratinjau, dan cetak.
 - **Laporan:** ringkasan statistik, ekspor CSV, dan backup/restore JSON.
 

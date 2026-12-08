@@ -269,10 +269,14 @@
 
               ${kResps.length ? `<div class="tl-section">
                 <div class="tl-section-title"><span>📝 Resep Obat (E-Resep)</span></div>
-                ${kResps.map(rx => `<div style="margin-bottom:4px;font-size:13px">
-                  <strong>${rx.namaObat}</strong> (${rx.jumlah}) — <em>${rx.aturanPakai}</em>
-                  <span class="badge badge-info" style="margin-left:6px">${rx.status}</span>
-                </div>`).join('')}
+                ${kResps.map(rx => {
+                  const diagnosis = kDiags.find(d => d.id === rx.diagnosisId);
+                  return `<div style="margin-bottom:8px;font-size:13px">
+                    <strong>${rx.namaObat}</strong> (${rx.jumlah}) — <em>${rx.aturanPakai}</em>
+                    <span class="badge badge-info" style="margin-left:6px">${rx.status}</span>
+                    <div class="text-sm text-muted">Diagnosis terkait: ${diagnosis ? `${diagnosis.kodeICD || 'Tanpa kode'} — ${diagnosis.namaDiagnosis}` : 'Belum ditautkan'}</div>
+                  </div>`;
+                }).join('')}
               </div>` : ''}
 
               ${kResms.length ? `<div class="tl-section" style="background:#ecfdf5;border-color:#a7f3d0">
