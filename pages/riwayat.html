@@ -4,38 +4,52 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Riwayat Medis Pasien – SIMRS RME</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
   <style>
     .patient-banner {
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+      position: relative;
+      background: linear-gradient(135deg, #0B1957 0%, #153184 55%, #1E47B8 100%);
       color: #fff;
-      border-radius: var(--radius);
-      padding: 24px;
+      border-radius: 16px;
+      padding: 26px;
       margin-bottom: 24px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 20px;
       justify-content: space-between;
+      box-shadow: 0 12px 30px rgba(11, 25, 87, 0.16);
+      border: 1px solid rgba(158, 204, 250, 0.25);
+      overflow: hidden;
     }
-    .patient-banner-left { display: flex; align-items: center; gap: 16px; }
-    .patient-banner h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
-    .patient-banner-meta { font-size: 12.5px; color: rgba(255,255,255,0.75); display: flex; flex-wrap: wrap; gap: 12px; }
-    .patient-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .patient-banner::after {
+      content: '';
+      position: absolute;
+      width: 220px; height: 220px;
+      right: -60px; top: -80px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(158, 204, 250, 0.2) 0%, rgba(158, 204, 250, 0) 70%);
+      pointer-events: none;
+    }
+    .patient-banner-left { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; }
+    .patient-banner h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; color: #FFFFFF; }
+    .patient-banner-meta { font-size: 12.5px; color: #D1E8FF; display: flex; flex-wrap: wrap; gap: 12px; }
+    .patient-actions { display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 1; }
 
-    .timeline { position: relative; padding-left: 28px; }
+    .timeline { position: relative; padding-left: 30px; }
     .timeline::before {
       content: '';
       position: absolute;
       left: 10px; top: 6px; bottom: 6px;
       width: 3px;
-      background: #cbd5e1;
+      background: linear-gradient(180deg, #0B1957 0%, #9ECCFA 55%, #D1E8FF 100%);
       border-radius: 3px;
     }
     .timeline-item { position: relative; margin-bottom: 24px; }
     .timeline-dot {
       position: absolute;
-      left: -25px; top: 18px;
+      left: -26px; top: 18px;
       width: 16px; height: 16px;
       border-radius: 50%;
       background: var(--primary);
@@ -46,10 +60,10 @@
     .timeline-dot.warn { background: var(--warning); box-shadow: 0 0 0 2px var(--warning); }
 
     .tl-section {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
+      background: #F6FAFF;
+      border: 1px solid #D7E6F8;
+      border-radius: 11px;
+      padding: 13px 15px;
       margin-top: 12px;
     }
     .tl-section-title {
@@ -57,7 +71,7 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.6px;
-      color: var(--text-muted);
+      color: var(--navy);
       margin-bottom: 8px;
       display: flex;
       align-items: center;
@@ -66,8 +80,8 @@
     .vital-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .vital-chip {
       background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      border: 1px solid #CFDDF0;
+      border-radius: 8px;
       padding: 5px 10px;
       font-size: 12px;
     }
@@ -88,7 +102,7 @@
 
   <div class="content-area">
     <!-- Pilih Pasien -->
-    <div class="card mb-24">
+    <div class="card card-soft mb-24">
       <div class="card-body" style="padding:16px 22px">
         <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:center">
           <div class="search-box">
@@ -135,10 +149,7 @@
     const pid = document.getElementById('selectPasien').value;
     const container = document.getElementById('timelineContainer');
     if (!pid) {
-      container.innerHTML = `<div class="card"><div class="card-body"><div class="empty-state">
-        <div class="empty-icon">📜</div><h3>Pilih Pasien Terlebih Dahulu</h3>
-        <p>Pilih pasien di atas untuk melihat timeline rekam medis lengkap.</p>
-      </div></div></div>`;
+      container.innerHTML = `<div class="card"><div class="card-body">${emptyStateHtml('history', 'Pilih Pasien Terlebih Dahulu', 'Pilih pasien di atas untuk melihat timeline rekam medis lengkap.')}</div></div>`;
       return;
     }
 
@@ -182,21 +193,17 @@
       </div>
 
       <div class="stats-grid mb-24">
-        <div class="stat-card"><div class="stat-icon blue">📋</div><div><div class="stat-value">${kunjungans.length}</div><div class="stat-label">Kunjungan</div></div></div>
-        <div class="stat-card"><div class="stat-icon teal">🩺</div><div><div class="stat-value">${pemeriksaans.length}</div><div class="stat-label">Pemeriksaan</div></div></div>
-        <div class="stat-card"><div class="stat-icon purple">🔬</div><div><div class="stat-value">${diagnosiss.length}</div><div class="stat-label">Diagnosis</div></div></div>
-        <div class="stat-card"><div class="stat-icon orange">💊</div><div><div class="stat-value">${tindakans.length}</div><div class="stat-label">Tindakan</div></div></div>
-        <div class="stat-card"><div class="stat-icon red">📝</div><div><div class="stat-value">${reseps.length}</div><div class="stat-label">Resep Obat</div></div></div>
-        <div class="stat-card"><div class="stat-icon green">📄</div><div><div class="stat-value">${resumes.length}</div><div class="stat-label">Resume Medis</div></div></div>
+        <div class="stat-card"><div class="stat-icon blue">${iconSvg('clipboard')}</div><div><div class="stat-value">${kunjungans.length}</div><div class="stat-label">Kunjungan</div></div></div>
+        <div class="stat-card"><div class="stat-icon teal">${iconSvg('stethoscope')}</div><div><div class="stat-value">${pemeriksaans.length}</div><div class="stat-label">Pemeriksaan</div></div></div>
+        <div class="stat-card"><div class="stat-icon purple">${iconSvg('diagnosis')}</div><div><div class="stat-value">${diagnosiss.length}</div><div class="stat-label">Diagnosis</div></div></div>
+        <div class="stat-card"><div class="stat-icon orange">${iconSvg('bandage')}</div><div><div class="stat-value">${tindakans.length}</div><div class="stat-label">Tindakan</div></div></div>
+        <div class="stat-card"><div class="stat-icon red">${iconSvg('prescription')}</div><div><div class="stat-value">${reseps.length}</div><div class="stat-label">Resep Obat</div></div></div>
+        <div class="stat-card"><div class="stat-icon green">${iconSvg('document')}</div><div><div class="stat-value">${resumes.length}</div><div class="stat-label">Resume Medis</div></div></div>
       </div>
     `;
 
     if (!kunjungans.length && !pemeriksaans.length && !diagnosiss.length && !tindakans.length && !reseps.length && !resumes.length) {
-      html += `<div class="card"><div class="card-body"><div class="empty-state">
-        <div class="empty-icon">📂</div>
-        <h3>Belum Ada Catatan Medis</h3>
-        <p>Mulai dengan mendaftarkan kunjungan atau pemeriksaan untuk pasien ini.</p>
-      </div></div></div>`;
+      html += `<div class="card"><div class="card-body">${emptyStateHtml('document', 'Belum Ada Catatan Medis', 'Mulai dengan mendaftarkan kunjungan atau pemeriksaan untuk pasien ini.')}</div></div>`;
       container.innerHTML = html;
       return;
     }
@@ -322,6 +329,7 @@
   }
 
   populatePasienSelect(false);
+  renderTimeline();
 
   // Auto-select dari query ?pasienId=...
   (function initFromQuery() {

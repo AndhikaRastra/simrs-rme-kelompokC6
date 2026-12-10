@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Diagnosis – SIMRS RME</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
@@ -20,7 +21,7 @@
   </div>
 
   <div class="content-area">
-    <div class="card mb-24">
+    <div class="card card-cream mb-24">
       <div class="card-body" style="padding:16px 22px">
         <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center">
           <div class="search-box">
@@ -90,7 +91,7 @@
         <div class="form-group">
           <label class="form-label">Kode ICD-10</label>
           <input class="form-control" id="fKodeICD" placeholder="Contoh: J18.9" oninput="suggestICD(this.value)">
-          <div id="icdSuggest" style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);position:absolute;z-index:100;width:280px;display:none;max-height:180px;overflow-y:auto"></div>
+          <div id="icdSuggest" style="background:#fff;border:1.5px solid #9ECCFA;border-radius:10px;position:absolute;z-index:100;width:290px;display:none;max-height:190px;overflow-y:auto;box-shadow:0 10px 28px rgba(11,25,87,0.14)"></div>
         </div>
         <div class="form-group" style="flex:2">
           <label class="form-label">Nama Diagnosis *</label>
@@ -221,7 +222,7 @@
 
     const tbody = document.getElementById('tableBody');
     if (!page.length) {
-      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🔬</div><h3>Belum ada data diagnosis</h3></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8">${emptyStateHtml('diagnosis', 'Belum ada data diagnosis', 'Tambahkan diagnosis dokter beserta kode ICD-10.')}</td></tr>`;
     } else {
       tbody.innerHTML = page.map(d => {
         const p = DB.findPasien(d.pasienId);

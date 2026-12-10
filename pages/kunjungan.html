@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Registrasi Kunjungan – SIMRS RME</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
@@ -21,7 +22,7 @@
 
   <div class="content-area">
     <!-- Filter Bar -->
-    <div class="card mb-24">
+    <div class="card card-cream mb-24">
       <div class="card-body" style="padding:16px 22px">
         <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:12px;align-items:center">
           <div class="search-box">
@@ -176,11 +177,11 @@
     const all = DB.getKunjungan();
     const today = localDateISO();
     document.getElementById('summaryCards').innerHTML = [
-      { label:'Total Kunjungan', value:all.length, icon:'📋', color:'blue' },
-      { label:'Menunggu', value:all.filter(k=>k.status==='Menunggu').length, icon:'⏳', color:'orange' },
-      { label:'Dalam Pemeriksaan', value:all.filter(k=>k.status==='Dalam Pemeriksaan').length, icon:'🩺', color:'red' },
-      { label:'Selesai Hari Ini', value:all.filter(k=>k.tanggal===today&&k.status==='Selesai').length, icon:'✅', color:'green' },
-    ].map(s=>`<div class="stat-card"><div class="stat-icon ${s.color}">${s.icon}</div><div>
+      { label:'Total Kunjungan', value:all.length, icon:'clipboard', color:'blue' },
+      { label:'Menunggu', value:all.filter(k=>k.status==='Menunggu').length, icon:'clock', color:'orange' },
+      { label:'Dalam Pemeriksaan', value:all.filter(k=>k.status==='Dalam Pemeriksaan').length, icon:'stethoscope', color:'red' },
+      { label:'Selesai Hari Ini', value:all.filter(k=>k.tanggal===today&&k.status==='Selesai').length, icon:'check', color:'green' },
+    ].map(s=>`<div class="stat-card"><div class="stat-icon ${s.color}">${iconSvg(s.icon)}</div><div>
       <div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div>
     </div></div>`).join('');
   }
@@ -194,7 +195,7 @@
 
     const tbody = document.getElementById('tableBody');
     if (!page.length) {
-      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📋</div><h3>Tidak ada data kunjungan</h3><p>Daftarkan kunjungan pasien baru</p></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9">${emptyStateHtml('clipboard', 'Tidak ada data kunjungan', 'Daftarkan kunjungan pasien baru untuk memulai pencatatan.')}</td></tr>`;
     } else {
       tbody.innerHTML = page.map((k,i) => {
         const p = DB.findPasien(k.pasienId);
