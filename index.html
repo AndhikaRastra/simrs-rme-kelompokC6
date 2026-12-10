@@ -254,6 +254,13 @@
       box-shadow: 0 0 0 3.5px rgba(158, 204, 250, 0.45);
     }
 
+    .sync-help {
+      color: #56688A;
+      font-size: 11.5px;
+      line-height: 1.5;
+      margin: -8px 0 16px;
+    }
+
     .btn-login {
       width: 100%;
       min-height: 46px;
@@ -537,6 +544,11 @@
           <option value="Perawat">Perawat</option>
         </select>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="syncToken">Kode sinkronisasi</label>
+        <input type="password" id="syncToken" class="form-control" placeholder="Diberikan pengelola server" autocomplete="off">
+      </div>
+      <p class="sync-help">Masukkan kode yang sama pada setiap perangkat untuk menyinkronkan data melalui server. Kosongkan untuk memakai data lokal saja.</p>
       <button class="btn-login" onclick="doLogin()">Masuk ke Sistem</button>
       <p class="login-footnote">Aplikasi demonstrasi akademik. Gunakan hanya data fiktif.</p>
     </main>
@@ -550,11 +562,13 @@
     dokter:  { password:'dokter123',  name:'dr. Andi W.', role:'Dokter' },
     perawat: { password:'perawat123', name:'Ns. Sari D.',  role:'Perawat' },
   };
+  document.getElementById('syncToken').value = DB.syncToken();
 
-  function doLogin() {
+  async function doLogin() {
     const u = document.getElementById('username').value.trim();
     const p = document.getElementById('password').value;
     const r = document.getElementById('role').value;
+    const syncToken = document.getElementById('syncToken').value.trim();
     const err = document.getElementById('loginError');
 
     const user = USERS[u];
@@ -564,6 +578,15 @@
       return;
     }
     err.style.display = 'none';
+    if (syncToken) {
+      try {
+        await DB.connectSync(syncToken);
+      } catch (error) {
+        err.style.display = 'flex';
+        err.textContent = `Koneksi sinkronisasi gagal: ${error.message}`;
+        return;
+      }
+    }
     localStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:r, loginAt: new Date().toISOString() }));
     window.location.href = 'pages/dashboard.html';
   }
