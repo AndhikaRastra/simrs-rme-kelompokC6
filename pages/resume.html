@@ -4,11 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Resume Medis – SIMRS RME</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
   <style>
     .resume-print { background:#fff; border:1px solid #ccc; border-radius:8px; padding:32px; max-width:720px; margin:0 auto; }
-    .resume-header { text-align:center; border-bottom:2px solid #0ea5e9; padding-bottom:16px; margin-bottom:20px; }
-    .resume-header h2 { font-size:18px; font-weight:800; color:#0f172a; }
+    .resume-header { text-align:center; border-bottom:2px solid #0B1957; padding-bottom:16px; margin-bottom:20px; }
+    .resume-brand { display:inline-flex; align-items:center; justify-content:center; gap:12px; margin-bottom:6px; }
+    .resume-brand-logo { width:42px; height:42px; flex-shrink:0; }
+    .resume-brand-logo .brand-logo-svg { width:100%; height:100%; display:block; }
+    .resume-header h2 { font-size:18px; font-weight:800; color:#0B1957; margin:0; }
     .resume-header p  { font-size:12px; color:#64748b; }
     .resume-section { margin-bottom:16px; }
     .resume-section h3 { font-size:12px; font-weight:700; color:#0ea5e9; letter-spacing:1px; text-transform:uppercase; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:8px; }
@@ -38,7 +42,7 @@
   </div>
 
   <div class="content-area">
-    <div class="card mb-24">
+    <div class="card card-cream mb-24">
       <div class="card-body" style="padding:16px 22px">
         <div class="search-box">
           <span class="search-icon">🔍</span>
@@ -249,7 +253,7 @@ function onKunjunganChange() {
 
     const tbody = document.getElementById('tableBody');
     if (!page.length) {
-      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📄</div><h3>Belum ada resume medis</h3><p>Buat resume untuk merangkum hasil pelayanan pasien</p></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7">${emptyStateHtml('document', 'Belum ada resume medis', 'Buat resume untuk merangkum hasil pelayanan pasien.')}</td></tr>`;
     } else {
       tbody.innerHTML = page.map(r => {
         const p = DB.findPasien(r.pasienId);
@@ -288,7 +292,10 @@ function onKunjunganChange() {
     document.getElementById('viewBody').innerHTML = `
       <div class="resume-print">
         <div class="resume-header">
-          <h2>🏥 SIMRS – Rekam Medis Elektronik</h2>
+          <div class="resume-brand">
+            <div class="resume-brand-logo">${brandLogoSvg('resume')}</div>
+            <h2>SIMRS-RME – Rekam Medis Elektronik</h2>
+          </div>
           <p>Rumah Sakit Umum Daerah | Jl. Kesehatan No.1 | Telp: (031) 123-4567</p>
           <p style="margin-top:4px;font-weight:700;font-size:14px">RESUME MEDIS PASIEN</p>
         </div>

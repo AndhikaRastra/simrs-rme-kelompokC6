@@ -4,14 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pemeriksaan – SIMRS RME</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
   <style>
-    .vital-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 12px; }
-    .vital-box { background: var(--bg); border-radius: var(--radius-sm); padding: 14px; text-align: center; border: 1.5px solid var(--border); }
+    .vital-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px,1fr)); gap: 12px; }
+    .vital-box { background: linear-gradient(155deg, #FFFFFF 0%, #F2F8FF 100%); border-radius: 12px; padding: 14px; text-align: center; border: 1.5px solid #D1E4FA; transition: var(--transition); }
+    .vital-box:nth-child(2n) { background: linear-gradient(155deg, #FFFFFF 0%, #F8F3EA 100%); border-color: #E7DCC8; }
+    .vital-box:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
     .vital-box .vital-icon { font-size: 20px; margin-bottom: 6px; }
-    .vital-box .vital-value { font-size: 18px; font-weight: 700; color: var(--text); }
+    .vital-box .vital-value { font-size: 18px; font-weight: 800; color: var(--navy); }
     .vital-box .vital-unit  { font-size: 11px; color: var(--text-muted); }
-    .vital-box .vital-label { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+    .vital-box .vital-label { font-size: 11px; color: var(--text-muted); font-weight: 700; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -28,7 +31,7 @@
   </div>
 
   <div class="content-area">
-    <div class="card mb-24">
+    <div class="card card-soft mb-24">
       <div class="card-body" style="padding:16px 22px">
         <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center">
           <div class="search-box">
@@ -192,7 +195,7 @@
 
     const tbody = document.getElementById('tableBody');
     if (!page.length) {
-      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">🩺</div><h3>Belum ada data pemeriksaan</h3></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9">${emptyStateHtml('stethoscope', 'Belum ada data pemeriksaan', 'Catat tanda vital dan hasil pemeriksaan fisik pasien.')}</td></tr>`;
     } else {
       tbody.innerHTML = page.map(x => {
         const p = DB.findPasien(x.pasienId);

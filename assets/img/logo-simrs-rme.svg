@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Logo SIMRS-RME">
+  <defs>
+    <linearGradient id="simrsBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8F3EA"/>
+      <stop offset="55%" stop-color="#EAF4FF"/>
+      <stop offset="100%" stop-color="#D1E8FF"/>
+    </linearGradient>
+    <linearGradient id="simrsTowerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#13297A"/>
+      <stop offset="100%" stop-color="#0B1957"/>
+    </linearGradient>
+    <linearGradient id="simrsWingGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#9ECCFA"/>
+      <stop offset="100%" stop-color="#7EB9F5"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square badge background -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#simrsBgGrad)" stroke="#9ECCFA" stroke-width="2"/>
+  <circle cx="32" cy="33" r="21" fill="#D1E8FF" opacity="0.55"/>
+
+  <!-- Left hospital wing -->
+  <rect x="13" y="27" width="10" height="21" rx="2.5" fill="url(#simrsWingGrad)"/>
+  <rect x="15" y="30.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+  <rect x="15" y="35.5" width="4.5" height="2.6" rx="1.2" fill="#D1E8FF"/>
+  <rect x="15" y="40.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+
+  <!-- Right hospital wing -->
+  <rect x="41" y="27" width="10" height="21" rx="2.5" fill="url(#simrsWingGrad)"/>
+  <rect x="44.5" y="30.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+  <rect x="44.5" y="35.5" width="4.5" height="2.6" rx="1.2" fill="#D1E8FF"/>
+  <rect x="44.5" y="40.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+
+  <!-- Central hospital tower / EMR card -->
+  <rect x="21" y="13" width="22" height="35" rx="4.5" fill="url(#simrsTowerGrad)"/>
+  <!-- Digital EMR header accent -->
+  <rect x="25" y="16" width="14" height="2.8" rx="1.4" fill="#9ECCFA"/>
+
+  <!-- Medical cross -->
+  <rect x="29.75" y="21.5" width="4.5" height="12.5" rx="1.4" fill="#F8F3EA"/>
+  <rect x="25.75" y="25.5" width="12.5" height="4.5" rx="1.4" fill="#F8F3EA"/>
+
+  <!-- Electronic medical record pulse screen -->
+  <rect x="24.5" y="36.8" width="15" height="8.4" rx="2" fill="#D1E8FF"/>
+  <path d="M 25.8 41.2 H 28.2 L 29.7 38.4 L 31.6 43.8 L 33.4 39.6 L 34.7 41.2 H 38.2" fill="none" stroke="#0B1957" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Foundation bar -->
+  <rect x="11" y="47" width="42" height="4" rx="2" fill="#0B1957"/>
+  <rect x="22" y="47.8" width="20" height="1.6" rx="0.8" fill="#9ECCFA" opacity="0.85"/>
+</svg>
