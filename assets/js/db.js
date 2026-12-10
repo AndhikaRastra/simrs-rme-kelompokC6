@@ -5,6 +5,11 @@
 
 const DB = {
   PREFIX: 'simrs_',
+  syncRevision: 0,
+  syncTimer: null,
+  syncBusy: false,
+  syncDirty: false,
+  syncNoticeShown: false,
 
   get(key) {
     try {
@@ -15,6 +20,127 @@ const DB = {
 
   set(key, value) {
     localStorage.setItem(this.PREFIX + key, JSON.stringify(value));
+    this.syncDirty = true;
+    this.scheduleSync();
+  },
+
+  syncToken() { return localStorage.getItem('simrs_sync_token') || ''; },
+
+  async syncRequest(method = 'GET', body = null) {
+    const token = this.syncToken();
+    if (!token) throw new Error('Kode sinkronisasi belum diisi.');
+    const response = await fetch('/api/state', {
+      method,
+      headers: { 'Authorization': `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Server membalas ${response.status}.`);
+    return result;
+  },
+
+  stateSnapshot() {
+    const state = {};
+    ['pasien','kunjungan','pemeriksaan','diagnosis','tindakan','resep','resume','seeded']
+      .forEach(key => {
+        const raw = localStorage.getItem(this.PREFIX + key);
+        if (raw !== null) state[key] = JSON.parse(raw);
+      });
+    return state;
+  },
+
+  applyRemoteState(state) {
+    const before = JSON.stringify(this.stateSnapshot());
+    ['pasien','kunjungan','pemeriksaan','diagnosis','tindakan','resep','resume','seeded']
+      .forEach(key => {
+        if (Object.prototype.hasOwnProperty.call(state || {}, key)) {
+          localStorage.setItem(this.PREFIX + key, JSON.stringify(state[key]));
+        } else {
+          localStorage.removeItem(this.PREFIX + key);
+        }
+      });
+    this.syncDirty = false;
+    return before !== JSON.stringify(this.stateSnapshot());
+  },
+
+  async connectSync(token = this.syncToken(), { reloadOnChange = false } = {}) {
+    if (token) {
+      if (token !== this.syncToken()) this.syncRevision = 0;
+      localStorage.setItem('simrs_sync_token', token);
+    }
+    if (!this.syncToken()) return { connected: false };
+    try {
+      const remote = await this.syncRequest();
+      this.syncRevision = Number(remote.revision) || 0;
+      if (this.syncRevision === 0 && Object.keys(remote.state || {}).length === 0) {
+        if (Object.keys(this.stateSnapshot()).length) await this.pushSync();
+      } else {
+        const changed = this.applyRemoteState(remote.state || {});
+        if (changed && reloadOnChange && !window.location.pathname.endsWith('index.html')) {
+          window.location.reload();
+        }
+      }
+      this.syncNoticeShown = false;
+      return { connected: true, revision: this.syncRevision };
+    } catch (error) {
+      this.showSyncError(error);
+      throw error;
+    }
+  },
+
+  scheduleSync() {
+    if (!this.syncToken()) return;
+    clearTimeout(this.syncTimer);
+    this.syncTimer = setTimeout(() => this.pushSync(), 500);
+  },
+
+  async pushSync() {
+    if (!this.syncToken() || this.syncBusy) return;
+    this.syncBusy = true;
+    try {
+      const result = await this.syncRequest('PUT', {
+        revision: this.syncRevision,
+        state: this.stateSnapshot(),
+      });
+      this.syncRevision = Number(result.revision) || this.syncRevision;
+      this.syncDirty = false;
+      this.syncNoticeShown = false;
+      this.announceSync('Tersinkron ke server.');
+    } catch (error) {
+      this.showSyncError(error);
+    } finally {
+      this.syncBusy = false;
+    }
+  },
+
+  async pullSync() {
+    if (!this.syncToken() || this.syncBusy || this.syncDirty) return;
+    this.syncBusy = true;
+    try {
+      const remote = await this.syncRequest();
+      if ((Number(remote.revision) || 0) > this.syncRevision) {
+        this.syncRevision = Number(remote.revision);
+        const changed = this.applyRemoteState(remote.state || {});
+        if (changed && !window.location.pathname.endsWith('index.html')) window.location.reload();
+      }
+    } catch (error) {
+      this.showSyncError(error);
+    } finally {
+      this.syncBusy = false;
+    }
+  },
+
+  announceSync(message) {
+    if (typeof showToast === 'function' && document.body) showToast(message, 'success');
+  },
+
+  showSyncError(error) {
+    if (this.syncNoticeShown || !document.body) return;
+    this.syncNoticeShown = true;
+    if (typeof showToast === 'function') {
+      showToast(`Sinkronisasi belum berhasil: ${error.message}`, 'warning');
+    }
   },
 
   // ── Pasien ──────────────────────────────────────────────
@@ -211,6 +337,8 @@ const DB = {
     ['pasien', 'kunjungan', 'pemeriksaan', 'diagnosis', 'tindakan', 'resep', 'resume', 'seeded'].forEach(k => {
       localStorage.removeItem(this.PREFIX + k);
     });
+    this.syncDirty = true;
+    this.scheduleSync();
   },
 
   exportAll() {
@@ -258,6 +386,14 @@ const DB = {
     };
   },
 };
+
+// Koneksi lintas perangkat aktif bila aplikasi dibuka dari server SIMRS dan token
+// sinkronisasi sudah dimasukkan pada halaman login.
+if (DB.syncToken()) {
+  DB.connectSync(DB.syncToken(), { reloadOnChange: true }).then(() => {
+    setInterval(() => DB.pullSync(), 8000);
+  }).catch(() => {});
+}
 
 // ── Toast Notification ───────────────────────────────────────
 function showToast(msg, type = 'success') {

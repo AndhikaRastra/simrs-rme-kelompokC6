@@ -23,6 +23,7 @@
     .login-info { background: #f4f8fa; border: 1px solid #dbe5eb; border-radius: 6px; padding: 12px 15px; margin-bottom: 22px; color: #526a7a; font-size: 12px; line-height: 1.7; }
     .login-info strong:first-child { display: inline-block; margin-bottom: 3px; color: #29485a; font-size: 12px; }
     .login-footnote { border-top: 1px solid #e7edf1; margin-top: 22px; padding-top: 15px; color: #718391; text-align: center; font-size: 11px; line-height: 1.5; }
+    .sync-help { color: #607586; font-size: 11px; line-height: 1.5; margin: -4px 0 14px; }
     @media (max-width: 480px) { .login-card { padding: 28px 22px 22px; } }
   </style>
 </head>
@@ -60,6 +61,11 @@
       <option value="Perawat">Perawat</option>
     </select>
   </div>
+  <div class="form-group">
+    <label class="form-label" for="syncToken">Kode sinkronisasi</label>
+    <input type="password" id="syncToken" class="form-control" placeholder="Diberikan pengelola server" autocomplete="off">
+  </div>
+  <p class="sync-help">Masukkan kode yang sama pada setiap perangkat untuk menyinkronkan data melalui server. Kosongkan untuk memakai data lokal saja.</p>
   <button class="btn-login" onclick="doLogin()">Masuk ke Sistem</button>
   <p class="login-footnote">Aplikasi demonstrasi akademik. Gunakan hanya data fiktif.</p>
 </main>
@@ -71,11 +77,13 @@
     dokter:  { password:'dokter123',  name:'dr. Andi W.', role:'Dokter' },
     perawat: { password:'perawat123', name:'Ns. Sari D.',  role:'Perawat' },
   };
+  document.getElementById('syncToken').value = DB.syncToken();
 
-  function doLogin() {
+  async function doLogin() {
     const u = document.getElementById('username').value.trim();
     const p = document.getElementById('password').value;
     const r = document.getElementById('role').value;
+    const syncToken = document.getElementById('syncToken').value.trim();
     const err = document.getElementById('loginError');
 
     const user = USERS[u];
@@ -85,6 +93,15 @@
       return;
     }
     err.style.display = 'none';
+    if (syncToken) {
+      try {
+        await DB.connectSync(syncToken);
+      } catch (error) {
+        err.style.display = 'flex';
+        err.textContent = `Koneksi sinkronisasi gagal: ${error.message}`;
+        return;
+      }
+    }
     localStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:r, loginAt: new Date().toISOString() }));
     window.location.href = 'pages/dashboard.html';
   }
