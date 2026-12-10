@@ -1,118 +1,157 @@
 # SIMRS RME — Rekam Medis Elektronik
 
-Prototipe aplikasi web **Sistem Informasi Manajemen Rumah Sakit (SIMRS)** untuk simulasi alur **Rekam Medis Elektronik (RME)**. Proyek ini dibuat sebagai tugas akademik EAS Mata Kuliah Sistem Informasi oleh **Kelompok C6**.
+## Tentang aplikasi ini
 
-> **Penting:** aplikasi ini hanya untuk demonstrasi akademik. Gunakan data fiktif. Aplikasi belum dirancang untuk pelayanan klinis, penggunaan produksi, atau penyimpanan data pasien sungguhan.
+SIMRS RME adalah aplikasi web sederhana untuk memperagakan alur kerja rekam medis elektronik di rumah sakit. Aplikasi ini dibuat oleh **Kelompok C6** sebagai proyek akademik Mata Kuliah Sistem Informasi.
+
+> **Baca sebelum mencoba:** aplikasi ini hanya untuk belajar dan demonstrasi. Semua data harus fiktif. Aplikasi belum aman atau layak dipakai untuk mengelola pasien sungguhan, membantu keputusan medis, atau menggantikan sistem rumah sakit.
 
 ## Daftar isi
 
-- [Fitur dan modul](#fitur-dan-modul)
-- [Alur penggunaan](#alur-penggunaan)
-- [Menjalankan aplikasi](#menjalankan-aplikasi)
-- [Akun demo](#akun-demo)
-- [Teknologi dan struktur proyek](#teknologi-dan-struktur-proyek)
-- [Penyimpanan dan pengelolaan data](#penyimpanan-dan-pengelolaan-data)
-- [Sinkronisasi antarperangkat](#sinkronisasi-antarperangkat)
+- [Fitur aplikasi](#fitur-aplikasi)
+- [Cara mencoba aplikasi](#cara-mencoba-aplikasi)
+- [Alur demo yang disarankan](#alur-demo-yang-disarankan)
+- [Akun untuk demo](#akun-untuk-demo)
+- [Penyimpanan data](#penyimpanan-data)
+- [Mengaktifkan sinkronisasi antarperangkat](#mengaktifkan-sinkronisasi-antarperangkat)
+- [Cadangkan dan pulihkan data](#cadangkan-dan-pulihkan-data)
+- [Teknologi dan susunan berkas](#teknologi-dan-susunan-berkas)
 - [Batasan dan keamanan](#batasan-dan-keamanan)
-- [Tim pengembang](#tim-pengembang)
+- [Anggota kelompok](#anggota-kelompok)
 
-## Fitur dan modul
+## Fitur aplikasi
 
-| Modul | Kegunaan |
+| Menu | Yang dapat dilakukan |
 |---|---|
-| **Dashboard** | Menampilkan ringkasan data dan akses cepat menuju modul pelayanan. |
-| **Data Pasien** | Menambah, mencari, memperbarui, melihat detail, dan menghapus data pasien demo; informasi alergi dapat dicatat. |
-| **Registrasi Kunjungan** | Mencatat kunjungan pasien, poli, dokter, keluhan, serta status kunjungan. |
-| **Pemeriksaan** | Mencatat hasil pemeriksaan dan tanda vital sebagai bagian dari simulasi pelayanan. |
-| **Diagnosis** | Mencatat diagnosis pada pasien dan kunjungan, termasuk kode ICD-10 dari daftar saran lokal. |
-| **Tindakan Medis** | Mencatat tindakan yang dilakukan dalam kunjungan. |
-| **Resep Obat** | Mencatat obat dan status resep, menautkannya ke diagnosis pada kunjungan terkait, serta menampilkan konfirmasi bila pasien memiliki catatan alergi. |
-| **Riwayat Medis** | Melihat catatan pelayanan pasien dari kunjungan yang tersimpan. |
-| **Resume Medis** | Membuat ringkasan kondisi, pemeriksaan, diagnosis, tindakan, terapi/resep, dan status pulang; resume dapat dilihat dan dicetak. |
-| **Pencarian** | Membantu menemukan data dalam aplikasi. |
-| **Laporan** | Menyajikan ringkasan data, ekspor CSV, serta pencadangan dan pemulihan data JSON. |
+| **Dashboard** | Melihat ringkasan pasien dan kunjungan, aktivitas terbaru, dan pintasan ke menu lain. |
+| **Data Pasien** | Menambah, mencari, melihat, mengubah, dan menghapus data pasien fiktif. Catatan alergi dapat disimpan untuk kebutuhan simulasi. |
+| **Registrasi Kunjungan** | Mencatat tanggal kunjungan, pasien, poli, dokter, keluhan, cara pembayaran, dan status kunjungan. |
+| **Pemeriksaan** | Menyimpan hasil pemeriksaan, termasuk tanda vital yang dicatat dalam formulir. |
+| **Diagnosis** | Mencatat diagnosis pada kunjungan. Daftar saran kode ICD-10 hanya membantu demonstrasi dan bukan validasi klinis. |
+| **Tindakan Medis** | Mencatat tindakan yang dilakukan pada kunjungan pasien. |
+| **Resep Obat** | Mencatat obat, aturan pakai, dan status resep. Aplikasi menampilkan peringatan bila ada catatan alergi pada data pasien. Peringatan ini bukan pemeriksaan keamanan obat. |
+| **Riwayat Medis** | Meninjau catatan pelayanan pasien yang tersimpan dalam aplikasi. |
+| **Resume Medis** | Membuat, melihat, mengubah, dan mencetak ringkasan pelayanan, seperti diagnosis, tindakan, resep/terapi, dan status pulang. |
+| **Pencarian** | Menemukan data pasien dan informasi yang tersedia di aplikasi. |
+| **Laporan** | Melihat ringkasan dan grafik, menyaring periode, mengunduh data pasien atau kunjungan sebagai CSV, mencadangkan atau memulihkan data JSON, dan mencetak laporan. |
 
-Nama modul dan cakupan fitur mengikuti prototipe yang tersedia. Data dan proses di dalamnya tidak terhubung ke sistem rumah sakit atau layanan kesehatan eksternal.
+## Cara mencoba aplikasi
 
-## Alur penggunaan
+### Yang perlu disiapkan
 
-Alur demonstrasi yang disarankan:
-
-1. Masuk menggunakan salah satu akun demo.
-2. Tambahkan pasien fiktif atau pilih pasien contoh.
-3. Catat kunjungan dan keluhan pasien.
-4. Isi hasil pemeriksaan.
-5. Catat diagnosis pada kunjungan tersebut.
-6. Tambahkan tindakan medis dan resep bila diperlukan.
-7. Tinjau riwayat pasien dan buat resume medis.
-8. Buka laporan untuk melihat ringkasan atau mencoba ekspor/cadangan data.
-
-## Menjalankan aplikasi
-
-### Persiapan
-
-- Komputer dengan browser modern.
+- Komputer dengan browser modern, misalnya Safari, Chrome, atau Firefox.
 - Visual Studio Code.
-- Ekstensi **Live Server** di Visual Studio Code.
-- Node.js versi 20 atau lebih baru untuk menjalankan server dengan sinkronisasi.
+- Ekstensi **Live Server** untuk menjalankan demo lokal.
+- Untuk menjalankan server sinkronisasi sendiri, diperlukan **Node.js versi 20 atau lebih baru**.
 
-### Langkah menjalankan
+### Buka proyek di komputer
 
-1. Unduh repositori sebagai ZIP dari GitHub, lalu ekstrak, atau klon repositori:
+1. Unduh proyek dari halaman [GitHub SIMRS RME](https://github.com/AndhikaRastra/simrs-rme-kelompokC6): pilih **Code → Download ZIP**, lalu ekstrak berkasnya. Jika sudah memakai Git, klon dengan perintah:
 
    ```bash
    git clone https://github.com/AndhikaRastra/simrs-rme-kelompokC6.git
    ```
 
-2. Buka folder hasil ekstrak/klon sebagai folder proyek di Visual Studio Code. Pastikan yang dibuka adalah folder utama yang berisi `index.html`, `pages/`, dan `assets/`.
-3. Di Explorer, klik kanan `index.html`, lalu pilih **Open with Live Server**.
-4. Browser akan membuka halaman masuk aplikasi. Masuk dengan salah satu akun demo di bawah.
+2. Di Visual Studio Code, pilih **File → Open Folder**, lalu buka folder proyek yang berisi `index.html`, `assets`, dan `pages`.
+3. Di panel Explorer, klik kanan `index.html` dan pilih **Open with Live Server**. Browser akan membuka halaman login.
+4. Gunakan salah satu akun demo di bawah ini.
 
-Untuk mode lokal satu perangkat, aplikasi tetap dapat dijalankan dengan Live Server. Untuk sinkronisasi, jalankan server Node:
+> Live Server hanya menjalankan demo pada komputer Anda. Data lokal disimpan pada browser tersebut; membuka aplikasi di komputer atau browser lain tidak otomatis membagikan data.
 
-```bash
-SIMRS_SYNC_TOKEN="ganti-dengan-kode-acak-panjang" npm start
-```
+## Alur demo yang disarankan
 
-Di macOS/Linux, kode acak dapat dibuat dengan `openssl rand -hex 32`. Buka `http://localhost:3000` untuk masuk. Masukkan kode sinkronisasi yang sama pada setiap perangkat. Jangan commit kode tersebut ke GitHub.
+Untuk memperlihatkan hubungan antar menu, ikuti urutan ini:
 
-## Sinkronisasi antarperangkat
+1. Masuk menggunakan akun demo.
+2. Buka **Data Pasien**, lalu tambahkan pasien dengan nama dan informasi fiktif. Catatan alergi boleh diisi sebagai contoh.
+3. Buka **Registrasi Kunjungan**, pilih pasien tadi, lalu isi poli, dokter, keluhan, dan cara pembayaran.
+4. Catat hasil di menu **Pemeriksaan**.
+5. Tambahkan diagnosis untuk kunjungan tersebut di menu **Diagnosis**.
+6. Jika diperlukan untuk demo, catat tindakan medis dan resep. Periksa bahwa peringatan alergi muncul ketika pasien memiliki catatan alergi.
+7. Buka **Riwayat Medis** untuk melihat rangkaian catatan pasien.
+8. Buat **Resume Medis**, lalu buka atau cetak resume tersebut.
+9. Akhiri dengan **Dashboard** atau **Laporan** untuk melihat ringkasan kegiatan.
 
-Server Node menyediakan API untuk membaca dan menyimpan satu salinan data bersama. Agar perangkat dapat mengaksesnya melalui internet:
+## Akun untuk demo
 
-1. Deploy repositori ini sebagai aplikasi Node.js pada layanan hosting yang menyediakan **HTTPS** dan **penyimpanan disk persisten**.
-2. Atur perintah start menjadi `npm start`, variabel `SIMRS_SYNC_TOKEN` menjadi kode acak panjang, dan `DATA_FILE` ke lokasi pada disk persisten yang disediakan hosting.
-3. Buka URL HTTPS aplikasi dari setiap perangkat, lalu masukkan kode sinkronisasi yang sama pada halaman login.
-4. Perubahan data akan dikirim ke server dan perangkat lain akan mengambil pembaruan saat membuka atau memuat ulang modul.
-
-> **Penting:** GitHub Pages dan Live Server tidak menjalankan backend ini. Untuk internet, aplikasi harus dibuka melalui URL hosting Node tersebut, bukan URL GitHub Pages atau `file://`. Hosting harus mempertahankan disk persisten; jika penyimpanan hosting bersifat sementara, data dapat hilang saat aplikasi dimulai ulang. Sinkronisasi prototipe menggunakan satu ruang data bersama dan kode akses bersama. Fitur ini hanya untuk data fiktif demo, bukan data pasien nyata.
-
-Jika dua perangkat menyimpan perubahan pada waktu yang sama, server dapat menolak perubahan yang memakai revisi lama. Muat ulang halaman untuk mengambil data terbaru sebelum mencoba kembali.
-
-## Akun demo
-
-| Username | Password | Peran tampilan |
+| Nama pengguna | Kata sandi | Peran tampilan |
 |---|---|---|
 | `admin` | `admin123` | Administrator |
 | `dokter` | `dokter123` | Dokter |
 | `perawat` | `perawat123` | Perawat |
 
-Akun tersebut tertanam di sisi browser sebagai kredensial demonstrasi. Pemilihan peran bukan kontrol akses yang aman dan tidak boleh dianggap sebagai autentikasi atau otorisasi produksi.
+Akun ini hanya akun contoh yang ditanam di aplikasi. Pilihan peran membantu memperagakan tampilan dan **bukan** pembatasan akses yang aman.
 
-## Teknologi dan struktur proyek
+## Penyimpanan data
 
-Proyek dibuat dengan HTML, CSS, JavaScript tanpa framework, dan `localStorage` browser.
+### Mode lokal
+
+Jika kolom **Kode sinkronisasi** dikosongkan saat login, data disimpan di penyimpanan browser (`localStorage`) pada perangkat itu. Data lokal tidak otomatis ikut berpindah ketika Anda membuka aplikasi di perangkat atau browser lain. Menghapus data situs/browser dapat menghapus data tersebut.
+
+### Mode bersama dengan server
+
+Jika aplikasi dibuka dari server Node.js dan kode sinkronisasi yang benar dimasukkan, data demo dibagikan melalui server itu. Semua perangkat yang memakai server dan kode sama melihat kumpulan data yang sama. Perangkat lain mengambil perubahan secara berkala; muat ulang halaman bila perubahan belum terlihat.
+
+## Mengaktifkan sinkronisasi antarperangkat
+
+Sinkronisasi lewat internet memerlukan server Node.js yang dapat dijangkau semua perangkat. **GitHub Pages dan Live Server tidak menjalankan server sinkronisasi.** Menaruh kode di GitHub saja belum membuat data tersinkron.
+
+### Menjalankan server di komputer sendiri
+
+1. Pasang Node.js versi 20 atau lebih baru.
+2. Buka folder proyek melalui Terminal, lalu buat kode akses acak dengan panjang minimal 24 karakter. Contoh macOS/Linux:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+3. Jalankan server dengan kode tersebut:
+
+   ```bash
+   SIMRS_SYNC_TOKEN="tempel-kode-acak-di-sini" npm start
+   ```
+
+4. Buka `http://localhost:3000` pada komputer yang menjalankan server. Login, lalu masukkan kode sinkronisasi yang sama.
+5. Perangkat lain perlu membuka alamat server yang bisa dijangkau dari perangkat itu. `localhost` hanya menunjuk ke perangkat yang sedang dipakai, jadi alamat tersebut tidak dapat digunakan untuk mengakses server komputer dari internet.
+
+### Menyediakan akses lewat internet
+
+Untuk mengakses dari luar jaringan, deploy proyek sebagai aplikasi **Node.js** pada penyedia hosting. Pilih layanan yang memberi alamat HTTPS dan penyimpanan berkas yang tetap tersedia setelah server dimulai ulang.
+
+1. Hubungkan repositori GitHub ke layanan hosting yang mendukung aplikasi Node.js.
+2. Atur perintah mulai aplikasi menjadi `npm start`.
+3. Tambahkan variabel lingkungan `SIMRS_SYNC_TOKEN` berisi kode acak minimal 24 karakter. Jangan taruh kode ini di berkas proyek atau di GitHub.
+4. Atur `DATA_FILE` ke lokasi berkas pada penyimpanan persisten milik layanan hosting. Jika tidak diatur, server memakai `data/simrs-state.json` di folder aplikasi; sebagian layanan menghapus berkas ini saat deploy atau mulai ulang.
+5. Setelah hosting memberi alamat HTTPS, buka alamat tersebut di setiap perangkat dan gunakan kode sinkronisasi yang sama pada halaman login.
+
+Kode sinkronisasi berfungsi sebagai kunci bersama untuk API demo. Siapa pun yang memilikinya dapat membaca dan mengubah data bersama. Bila dua perangkat menyimpan perubahan yang sama-sama memakai revisi lama, server menolak salah satunya; muat ulang halaman untuk mengambil versi terbaru lalu ulangi perubahan.
+
+## Cadangkan dan pulihkan data
+
+1. Buka menu **Laporan**.
+2. Pilih **Backup JSON** untuk mengunduh cadangan lengkap yang didukung aplikasi.
+3. Simpan berkas cadangan di tempat yang aman.
+4. Untuk memulihkan, pilih **Restore JSON** dan pilih berkas cadangan yang sesuai.
+5. Untuk mengunduh daftar tertentu, gunakan tombol ekspor CSV pasien atau kunjungan.
+
+Pemulihan mengganti data sesuai isi cadangan. Buat cadangan terbaru sebelum memulihkan data, terutama saat menggunakan sinkronisasi bersama.
+
+## Teknologi dan susunan berkas
+
+Aplikasi antarmuka dibuat menggunakan **HTML, CSS, dan JavaScript** tanpa framework. Mode lokal menyimpan data pada `localStorage` browser. Server untuk sinkronisasi dibuat menggunakan **Node.js** dan menyimpan data bersama dalam berkas JSON.
 
 ```text
 .
-├── index.html              # Halaman masuk
-├── README.md               # Panduan proyek
+├── index.html              # Halaman login
+├── server.mjs              # Server web dan API sinkronisasi
+├── package.json            # Perintah dan kebutuhan Node.js
+├── README.md               # Panduan proyek ini
 ├── assets/
-│   ├── css/style.css       # Gaya antarmuka
+│   ├── css/style.css       # Tampilan halaman
 │   └── js/
-│       ├── db.js           # Penyimpanan dan fungsi data lokal
-│       └── layout.js       # Navigasi dan tata letak bersama
-└── pages/                  # Halaman modul aplikasi
+│       ├── db.js           # Data lokal dan komunikasi sinkronisasi
+│       └── layout.js       # Navigasi dan tata letak menu
+└── pages/                  # Halaman setiap menu aplikasi
     ├── dashboard.html
     ├── pasien.html
     ├── kunjungan.html
@@ -126,26 +165,16 @@ Proyek dibuat dengan HTML, CSS, JavaScript tanpa framework, dan `localStorage` b
     └── laporan.html
 ```
 
-## Penyimpanan dan pengelolaan data
-
-- Tanpa kode sinkronisasi, data tersimpan di `localStorage` pada browser dan perangkat yang digunakan.
-- Dengan backend Node aktif dan kode sinkronisasi yang benar, data demo dikirim ke server untuk dipakai bersama oleh perangkat lain.
-- Menghapus data situs/browser dapat menghapus data demo setempat.
-- Gunakan fitur cadangan JSON di modul laporan sebelum mencoba pemulihan data atau berpindah browser. Cadangan ini juga berguna sebelum memperbarui data bersama.
-- Ekspor CSV digunakan untuk mengunduh ringkasan data yang tersedia di modul laporan.
-- Data seed/contoh dapat dimuat untuk kebutuhan demonstrasi; jangan menganggapnya sebagai data pasien nyata.
-
 ## Batasan dan keamanan
 
-- Ini adalah **prototipe akademik**, bukan perangkat lunak untuk mendiagnosis, meresepkan, atau mengambil keputusan medis.
-- Gunakan data sintetis/fiktif saja. Jangan masukkan nama, NIK, alamat, diagnosis, resep, atau informasi kesehatan orang sungguhan.
-- Login dan peran masih simulasi di browser. Kode sinkronisasi melindungi API demo, tetapi semua perangkat pemegang kode berbagi satu kumpulan data tanpa akun pengguna terpisah atau audit log.
-- Backend menyimpan data ke berkas JSON pada disk hosting. Gunakan hanya dengan kode akses yang dibagikan terbatas, HTTPS, dan data sintetis; ini belum memiliki perlindungan atau tata kelola yang layak untuk data klinis.
-- Kredensial demo terlihat di kode dan tidak memiliki perlindungan keamanan yang layak untuk produksi.
-- Saran ICD-10 dan peringatan alergi hanya mendukung simulasi. Aplikasi tidak memvalidasi keputusan klinis, dosis, interaksi obat, kandungan obat, atau reaksi silang.
-- Jangan gunakan hasil aplikasi sebagai rekam medis resmi atau dasar pelayanan pasien.
+- Ini prototipe akademik, bukan aplikasi rumah sakit siap pakai. Jangan gunakan untuk pelayanan pasien atau keputusan klinis.
+- **Jangan masukkan data pribadi atau kesehatan orang sungguhan.** Gunakan nama, nomor rekam medis, diagnosis, alergi, dan resep fiktif.
+- Login dan peran hanya simulasi. Username dan kata sandi dapat dilihat di kode aplikasi.
+- Kode sinkronisasi hanya kunci sederhana yang dipakai bersama. Tidak ada akun terpisah untuk tiap pengguna, pencatatan audit, atau pengaturan hak akses yang layak untuk data klinis.
+- Sinkronisasi mengirim data melalui API aplikasi dan menyimpannya di berkas JSON server. Gunakan HTTPS serta penyimpanan persisten, tetapi tetap hanya untuk data demo.
+- Peringatan alergi dan saran kode diagnosis tidak memeriksa interaksi obat, dosis, reaksi silang, ketepatan diagnosis, atau kelayakan tindakan.
 
-## Tim pengembang
+## Anggota kelompok
 
 | Nama | NRP | Kontribusi |
 |---|---:|---|
@@ -156,5 +185,4 @@ Proyek dibuat dengan HTML, CSS, JavaScript tanpa framework, dan `localStorage` b
 | Faiz Arrafi K | 5049231118 | Laporan, pengujian, dan dokumentasi |
 
 **Kelompok C6 — EAS Mata Kuliah Sistem Informasi**
-
-Versi aplikasi: **1.0.0 (demo akademik)**
+Versi demo: **1.0.0**
