@@ -5,6 +5,8 @@
 
 const DB = {
   PREFIX: 'simrs_',
+  // Migration marker belongs to this browser and must not sync between devices.
+  SYNC_KEYS: ['pasien','kunjungan','pemeriksaan','diagnosis','tindakan','resep','resume'],
   ROLE_RULES: {
     Admin: {
       pages: ['dashboard.html','pasien.html','kunjungan.html','laporan.html'],
@@ -104,8 +106,7 @@ const DB = {
 
   stateSnapshot() {
     const state = {};
-    ['pasien','kunjungan','pemeriksaan','diagnosis','tindakan','resep','resume','seeded']
-      .forEach(key => {
+    this.SYNC_KEYS.forEach(key => {
         const raw = localStorage.getItem(this.PREFIX + key);
         if (raw !== null) state[key] = JSON.parse(raw);
       });
@@ -114,8 +115,7 @@ const DB = {
 
   applyRemoteState(state) {
     const before = JSON.stringify(this.stateSnapshot());
-    ['pasien','kunjungan','pemeriksaan','diagnosis','tindakan','resep','resume','seeded']
-      .forEach(key => {
+    this.SYNC_KEYS.forEach(key => {
         if (Object.prototype.hasOwnProperty.call(state || {}, key)) {
           localStorage.setItem(this.PREFIX + key, JSON.stringify(state[key]));
         } else {
@@ -140,7 +140,7 @@ const DB = {
       } else {
         const changed = this.applyRemoteState(remote.state || {});
         if (changed && reloadOnChange && !window.location.pathname.endsWith('index.html')) {
-          window.location.reload();
+          if (typeof showToast === 'function') showToast('Data baru dari perangkat lain diterima. Muat ulang halaman untuk melihatnya.', 'success');
         }
       }
       this.syncNoticeShown = false;
@@ -184,7 +184,7 @@ const DB = {
       if ((Number(remote.revision) || 0) > this.syncRevision) {
         this.syncRevision = Number(remote.revision);
         const changed = this.applyRemoteState(remote.state || {});
-        if (changed && !window.location.pathname.endsWith('index.html')) window.location.reload();
+        if (changed && !window.location.pathname.endsWith('index.html')) if (typeof showToast === 'function') showToast('Data baru dari perangkat lain diterima. Muat ulang halaman untuk melihatnya.', 'success');
       }
     } catch (error) {
       this.showSyncError(error);
@@ -460,10 +460,11 @@ const DB = {
   },
 
   clearLegacySeed() {
-    // Hapus sisa data dummy versi sebelumnya sekali saja di browser
-    if (this.get('seeded')) {
-      this.clearAllData();
-    }
+    // Hapus sisa data dummy versi sebelumnya sekali saja di browser.
+    if (!this.get('seeded')) return;
+    // Jangan jalankan pembersihan data demo pada sesi dokter atau perawat.
+    if (sessionStorage.getItem('simrs_user') && this.currentUser().role !== 'Admin') return;
+    this.clearAllData();
   },
 
   // ── Stats ────────────────────────────────────────────────
