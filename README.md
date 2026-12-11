@@ -126,9 +126,7 @@ Proyek sudah menyediakan `render.yaml` untuk menyiapkan aplikasi Node.js di Rend
 4. Render membuat `SIMRS_SYNC_TOKEN` acak secara otomatis dan menyimpan data di `/var/data/simrs-state.json` pada disk persisten. Jangan membagikan token tersebut di repositori atau chat umum.
 5. Setelah deploy selesai, salin alamat HTTPS layanan. Semua anggota membuka alamat yang sama dan memasukkan kode sinkronisasi yang sama saat login. Data yang dibuat setelah terhubung akan disinkronkan melalui server.
 
-Kode sinkronisasi adalah kunci bersama API demo. Siapa pun yang memilikinya dapat membaca dan mengubah data bersama. Pembatasan peran dan dokter pada versi ini diterapkan di browser, bukan kontrol otorisasi server. Gunakan data fiktif saja; jangan masukkan data pasien sungguhan. Untuk sistem klinis sungguhan, diperlukan login per pengguna, pemeriksaan hak akses di server, dan penyimpanan basis data yang sesuai.
-
-Kode sinkronisasi berfungsi sebagai kunci bersama untuk API demo. Siapa pun yang memilikinya dapat membaca dan mengubah data bersama. Bila dua perangkat menyimpan perubahan yang sama-sama memakai revisi lama, server menolak salah satunya; muat ulang halaman untuk mengambil versi terbaru lalu ulangi perubahan.
+Kode sinkronisasi adalah kunci bersama API demo. Siapa pun yang memilikinya dapat membaca dan mengubah data bersama. Bila dua perangkat menyimpan perubahan berdasarkan revisi yang sama, server menolak salah satu perubahan; muat ulang halaman untuk mengambil versi terbaru lalu ulangi perubahan. Pembatasan peran dan dokter pada versi ini diterapkan di browser, bukan kontrol otorisasi server. Gunakan data fiktif saja; jangan masukkan data pasien sungguhan. Untuk sistem klinis sungguhan, diperlukan login per pengguna, pemeriksaan hak akses di server, dan penyimpanan basis data yang sesuai.
 
 ## Cadangkan dan pulihkan data
 
