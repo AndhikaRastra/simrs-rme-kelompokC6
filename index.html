@@ -576,6 +576,11 @@
           <input type="password" id="syncToken" class="form-control" placeholder="Opsional (server)" autocomplete="off">
         </div>
       </div>
+      <div class="form-group" id="doctorNameGroup" style="display:none">
+        <label class="form-label" for="doctorName">Nama dokter</label>
+        <input type="text" id="doctorName" class="form-control" placeholder="Contoh: dr. Andi Wijaya, Sp.PD" autocomplete="name">
+        <small>Isi nama dokter yang sedang menggunakan akun demo. Hak akses tetap mengikuti peran Dokter.</small>
+      </div>
       <p class="sync-help">Masukkan kode yang sama pada setiap perangkat untuk menyinkronkan data melalui server. Kosongkan untuk memakai data lokal saja.</p>
       <button class="btn-login" onclick="doLogin()">Masuk ke Sistem</button>
       <p class="login-footnote">Aplikasi demonstrasi akademik. Gunakan hanya data fiktif.</p>
@@ -587,7 +592,7 @@
 <script>
   const USERS = {
     admin:   { password:'admin123',   name:'Admin Sistem',  role:'Admin' },
-    dokter:  { password:'dokter123',  name:'dr. Andi W.',   role:'Dokter' },
+    dokter:  { password:'dokter123',  name:'dr. Andi Wijaya, Sp.PD', role:'Dokter' },
     perawat: { password:'perawat123', name:'Ns. Sari D.',   role:'Perawat' },
   };
   document.getElementById('syncToken').value = DB.syncToken();
@@ -602,7 +607,10 @@
 
   document.getElementById('username').addEventListener('input', function() {
     const u = USERS[this.value.trim()];
-    if (u) document.getElementById('role').value = u.role;
+    document.getElementById('doctorNameGroup').style.display = u?.role === 'Dokter' ? 'block' : 'none';
+    if (u?.role === 'Dokter' && !document.getElementById('doctorName').value.trim()) {
+      document.getElementById('doctorName').value = u.name;
+    }
   });
 
   async function doLogin() {
@@ -617,6 +625,9 @@
       err.textContent = 'Nama pengguna atau kata sandi tidak sesuai.';
       return;
     }
+    const displayName = user.role === 'Dokter'
+      ? (document.getElementById('doctorName').value.trim() || user.name)
+      : user.name;
     err.style.display = 'none';
     if (syncToken) {
       try {
@@ -628,7 +639,7 @@
       }
     }
     // sessionStorage isolates each tab so three demo tabs can use different roles.
-    sessionStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:user.role, loginAt: new Date().toISOString() }));
+    sessionStorage.setItem('simrs_user', JSON.stringify({ username:u, name:displayName, role:user.role, loginAt: new Date().toISOString() }));
     localStorage.removeItem('simrs_user');
     window.location.href = 'pages/dashboard.html';
   }

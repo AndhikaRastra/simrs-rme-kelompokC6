@@ -107,14 +107,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Dokter</label>
-          <select class="form-control" id="fDokter">
-            <option>dr. Andi Wijaya, Sp.PD</option>
-            <option>dr. Budi Hartono, Sp.JP</option>
-            <option>dr. Citra Dewi, Sp.A</option>
-            <option>dr. Dani Kusuma, Sp.B</option>
-            <option>dr. Eka Putri, Sp.OG</option>
-            <option>dr. Fajar Nugroho, Sp.S</option>
-          </select>
+          <input class="form-control" id="fDokter" type="text" placeholder="Masukkan nama dokter, misalnya dr. Nama, Sp.PD">
         </div>
       </div>
       <div class="form-group">
@@ -272,6 +265,8 @@
     document.getElementById('modalOverlay').querySelectorAll('input:not([type="hidden"]), textarea').forEach(field => { field.value = ''; });
     document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
     document.getElementById('editId').value = '';
+    const currentUser = DB.currentUser();
+    if (currentUser.role === 'Dokter') document.getElementById('fDokter').value = currentUser.name || '';
     document.getElementById('fTanggal').value = localDateISO();
     document.getElementById('fKunjungan').innerHTML = '<option value="">-- Pilih Kunjungan --</option>';
     document.getElementById('icdSuggest').style.display = 'none';
