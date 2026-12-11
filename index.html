@@ -549,9 +549,9 @@
 
       <div class="login-info">
         <strong>Akun demonstrasi</strong><br>
-        Username: <strong>admin</strong> | Password: <strong>admin123</strong><br>
-        Username: <strong>dokter</strong> | Password: <strong>dokter123</strong><br>
-        Username: <strong>perawat</strong> | Password: <strong>perawat123</strong>
+        Administrator — <strong>admin</strong> / <strong>admin123</strong><br>
+        Dokter — <strong>dokter</strong> / <strong>dokter123</strong><br>
+        Perawat — <strong>perawat</strong> / <strong>perawat123</strong>
       </div>
 
       <div id="loginError" class="alert alert-danger" style="display:none"></div>
@@ -568,12 +568,8 @@
       </div>
       <div class="form-row-2">
         <div class="form-group">
-          <label class="form-label" for="role">Hak akses</label>
-          <select id="role" class="form-control">
-            <option value="Admin">Administrator</option>
-            <option value="Dokter">Dokter</option>
-            <option value="Perawat">Perawat</option>
-          </select>
+          <label class="form-label" for="roleInfo">Peran akun</label>
+          <input id="roleInfo" class="form-control" value="Akun menentukan menu dan kewenangan" readonly>
         </div>
         <div class="form-group">
           <label class="form-label" for="syncToken">Kode sinkronisasi</label>
@@ -612,7 +608,6 @@
   async function doLogin() {
     const u = document.getElementById('username').value.trim();
     const p = document.getElementById('password').value;
-    const r = document.getElementById('role').value;
     const syncToken = document.getElementById('syncToken').value.trim();
     const err = document.getElementById('loginError');
 
@@ -632,7 +627,9 @@
         return;
       }
     }
-    localStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:r, loginAt: new Date().toISOString() }));
+    // sessionStorage isolates each tab so three demo tabs can use different roles.
+    sessionStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:user.role, loginAt: new Date().toISOString() }));
+    localStorage.removeItem('simrs_user');
     window.location.href = 'pages/dashboard.html';
   }
 

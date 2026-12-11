@@ -461,7 +461,7 @@
 <script src="../assets/js/db.js"></script>
 <script src="../assets/js/layout.js"></script>
 <script>
-  const user = JSON.parse(localStorage.getItem('simrs_user') || '{}');
+  const user = JSON.parse(sessionStorage.getItem('simrs_user') || '{}');
   document.getElementById('welcomeMsg').textContent = `Selamat datang, ${user.name || 'Pengguna'}`;
   document.getElementById('welcomeDesc').textContent = `Ringkasan layanan SIMRS-RME · ${user.role || 'Petugas'}`;
   document.getElementById('welcomeRole').textContent = user.role || '-';

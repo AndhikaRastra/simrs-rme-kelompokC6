@@ -5,6 +5,20 @@
 
 const DB = {
   PREFIX: 'simrs_',
+  ROLE_RULES: {
+    Admin: {
+      pages: ['dashboard.html','pasien.html','kunjungan.html','laporan.html'],
+      write: ['pasien','kunjungan'],
+    },
+    Dokter: {
+      pages: ['dashboard.html','pasien.html','kunjungan.html','pemeriksaan.html','diagnosis.html','tindakan.html','resep.html','riwayat.html','resume.html','pencarian.html'],
+      write: ['kunjungan','pemeriksaan','diagnosis','tindakan','resep','resume'],
+    },
+    Perawat: {
+      pages: ['dashboard.html','pasien.html','kunjungan.html','pemeriksaan.html','riwayat.html'],
+      write: ['kunjungan','pemeriksaan'],
+    },
+  },
   syncRevision: 0,
   syncTimer: null,
   syncBusy: false,
@@ -18,7 +32,26 @@ const DB = {
     } catch { return null; }
   },
 
+  currentUser() {
+    try { return JSON.parse(sessionStorage.getItem('simrs_user') || '{}'); }
+    catch { return {}; }
+  },
+
+  canAccessPage(filename) {
+    const user = this.currentUser();
+    return Boolean(this.ROLE_RULES[user.role]?.pages.includes(filename));
+  },
+
+  canWrite(key) {
+    const user = this.currentUser();
+    return Boolean(this.ROLE_RULES[user.role]?.write.includes(key));
+  },
+
   set(key, value) {
+    if (!this.canWrite(key) && sessionStorage.getItem('simrs_user')) {
+      if (typeof showToast === 'function') showToast('Akun ini tidak memiliki izin untuk mengubah data tersebut.', 'warning');
+      return false;
+    }
     localStorage.setItem(this.PREFIX + key, JSON.stringify(value));
     this.syncDirty = true;
     this.scheduleSync();
@@ -334,6 +367,10 @@ const DB = {
   },
 
   clearAllData() {
+    if (sessionStorage.getItem('simrs_user') && this.currentUser().role !== 'Admin') {
+      if (typeof showToast === 'function') showToast('Hanya administrator yang dapat menghapus seluruh data demo.', 'warning');
+      return false;
+    }
     ['pasien', 'kunjungan', 'pemeriksaan', 'diagnosis', 'tindakan', 'resep', 'resume', 'seeded'].forEach(k => {
       localStorage.removeItem(this.PREFIX + k);
     });
@@ -355,6 +392,10 @@ const DB = {
   },
 
   importAll(data) {
+    if (sessionStorage.getItem('simrs_user') && this.currentUser().role !== 'Admin') {
+      if (typeof showToast === 'function') showToast('Hanya administrator yang dapat memulihkan cadangan.', 'warning');
+      return false;
+    }
     if (!data || typeof data !== 'object') throw new Error('Format JSON tidak valid');
     if (Array.isArray(data.pasien)) this.setPasien(data.pasien);
     if (Array.isArray(data.kunjungan)) this.setKunjungan(data.kunjungan);

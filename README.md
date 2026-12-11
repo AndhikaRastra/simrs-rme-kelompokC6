@@ -80,13 +80,15 @@ Untuk memperlihatkan hubungan antar menu, ikuti urutan ini:
 | `dokter` | `dokter123` | Dokter |
 | `perawat` | `perawat123` | Perawat |
 
-Akun ini hanya akun contoh yang ditanam di aplikasi. Pilihan peran membantu memperagakan tampilan dan **bukan** pembatasan akses yang aman.
+Akun ini hanya akun contoh untuk demo. Peran ditentukan oleh akun, bukan dipilih terpisah. Hak akses demo dibedakan: administrator mengelola data pasien, kunjungan, dan laporan; dokter mengelola pemeriksaan, diagnosis, tindakan, resep, dan resume; perawat mengelola kunjungan serta catatan pemeriksaan dasar dan dapat melihat informasi pasien/riwayat yang diperlukan.
+
+Pembatasan peran di versi ini diterapkan di sisi antarmuka/browser. Ini membantu memperagakan pembagian tugas, tetapi belum menjadi kontrol keamanan untuk penggunaan klinis: data demo tetap berada di browser dan API sinkronisasi saat ini memakai satu kode bersama, bukan akun dengan pemeriksaan hak akses server.
 
 ## Penyimpanan data
 
 ### Mode lokal
 
-Jika kolom **Kode sinkronisasi** dikosongkan saat login, data disimpan di penyimpanan browser (`localStorage`) pada perangkat itu. Data lokal tidak otomatis ikut berpindah ketika Anda membuka aplikasi di perangkat atau browser lain. Menghapus data situs/browser dapat menghapus data tersebut.
+Jika kolom **Kode sinkronisasi** dikosongkan saat login, data disimpan di penyimpanan browser (`localStorage`) pada perangkat itu. Sesi login disimpan per tab agar tiga tab dapat menampilkan akun demo yang berbeda. Data lokal tidak otomatis ikut berpindah ketika Anda membuka aplikasi di perangkat atau browser lain. Menghapus data situs/browser dapat menghapus data tersebut.
 
 ### Mode bersama dengan server
 

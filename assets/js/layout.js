@@ -5,8 +5,13 @@
 
 // Auth guard
 (function() {
-  if (!localStorage.getItem('simrs_user') && !window.location.pathname.endsWith('index.html')) {
+  const filename = window.location.pathname.split('/').pop();
+  if (!sessionStorage.getItem('simrs_user') && filename !== 'index.html') {
     window.location.href = '../index.html';
+    return;
+  }
+  if (sessionStorage.getItem('simrs_user') && filename !== 'index.html' && !DB.canAccessPage(filename)) {
+    window.location.replace('dashboard.html');
   }
 })();
 
@@ -27,9 +32,9 @@ function renderSidebar() {
     { label: 'LAINNYA', type: 'label' },
     { icon: 'search',       tone: 'tone-sky',    text: 'Pencarian',            href: 'pencarian.html' },
     { icon: 'chart',        tone: 'tone-amber',  text: 'Laporan',              href: 'laporan.html' },
-  ];
+  ].filter(item => !item.href || DB.canAccessPage(item.href));
 
-  const user = JSON.parse(localStorage.getItem('simrs_user') || '{}');
+  const user = DB.currentUser();
   const sidebar = document.getElementById('sidebar');
   if (!sidebar) return;
 
@@ -197,9 +202,28 @@ function toggleSidebar() {
 }
 
 function logout() {
-  localStorage.removeItem('simrs_user');
+  sessionStorage.removeItem('simrs_user');
   window.location.href = '../index.html';
 }
 
 renderSidebar();
 initMobileNav();
+
+// Hide editing controls when a role can read a module but cannot change it.
+(function applyReadOnlyMode() {
+  const filename = window.location.pathname.split('/').pop();
+  const pageKey = {
+    'pasien.html':'pasien', 'kunjungan.html':'kunjungan', 'pemeriksaan.html':'pemeriksaan',
+    'diagnosis.html':'diagnosis', 'tindakan.html':'tindakan', 'resep.html':'resep', 'resume.html':'resume',
+  }[filename];
+  if (!pageKey || DB.canWrite(pageKey)) return;
+  document.body.classList.add('role-readonly');
+  document.querySelectorAll('button[onclick*="openModal"], button[onclick*="save"], button[onclick*="edit"], button[onclick*="hapus"], button[onclick*="delete"], button[onclick*="reset"], button[onclick*="restore"], .topbar-right > button, .btn-warning, .btn-danger')
+    .forEach(button => button.style.display = 'none');
+})();
+
+// Dashboard shortcuts follow the same role rules as the sidebar.
+document.querySelectorAll('a[href$=".html"]').forEach(link => {
+  const target = link.getAttribute('href').split('/').pop();
+  if (DB.ROLE_RULES[DB.currentUser().role] && !DB.canAccessPage(target)) link.style.display = 'none';
+});
