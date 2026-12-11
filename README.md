@@ -118,13 +118,16 @@ Sinkronisasi lewat internet memerlukan server Node.js yang dapat dijangkau semua
 
 ### Menyediakan akses lewat internet
 
-Proyek sudah menyediakan `render.yaml` untuk menyiapkan aplikasi Node.js di Render dengan HTTPS dan disk persisten. Disk ini menyimpan data bersama melewati restart dan deployment. Render mensyaratkan layanan berbayar untuk memasang disk persisten; layanan gratis tidak cocok untuk penyimpanan ini. Lihat [panduan disk persisten Render](https://render.com/docs/disks) dan [referensi Blueprint](https://render.com/docs/blueprint-spec).
+Untuk hosting gratis, gunakan **Cloudflare Pages** untuk web dan **D1** untuk data bersama. Saya mengganti API Node.js untuk hosting dengan Pages Function di `functions/api/state.js`. Server Node.js lokal di `server.mjs` tetap tersedia untuk demo di komputer sendiri.
 
-1. Pastikan perubahan proyek sudah masuk ke GitHub.
-2. Masuk ke Render dengan akun yang dapat mengakses repositori, lalu pilih **New → Blueprint** dan hubungkan repositori `AndhikaRastra/simrs-rme-kelompokC6`.
-3. Tinjau `render.yaml`. Blueprint membuat satu web service dengan paket berbayar dan disk 1 GB. Periksa biaya yang ditampilkan Render sebelum menyetujui pembuatan layanan.
-4. Render membuat `SIMRS_SYNC_TOKEN` acak secara otomatis dan menyimpan data di `/var/data/simrs-state.json` pada disk persisten. Jangan membagikan token tersebut di repositori atau chat umum.
-5. Setelah deploy selesai, salin alamat HTTPS layanan. Semua anggota membuka alamat yang sama dan memasukkan kode sinkronisasi yang sama saat login. Data yang dibuat setelah terhubung akan disinkronkan melalui server.
+1. Di Cloudflare, buka **Workers & Pages → Create application → Pages → Connect to Git**. Hubungkan repositori `AndhikaRastra/simrs-rme-kelompokC6` pada branch `main`.
+2. Pilih **None** sebagai framework; isi build command `npm run build:pages` dan output directory `dist`, lalu deploy.
+3. Buat database D1 bernama `simrs-rme-data`. Buka tab Console database dan jalankan isi `migrations/0001_shared_state.sql` satu kali.
+4. Pada proyek Pages, buka **Settings → Functions → D1 database bindings**. Tambahkan binding dengan variable name `DB` dan pilih database `simrs-rme-data`. Simpan lalu jalankan ulang deployment.
+5. Di **Settings → Variables and Secrets**, tambahkan secret `SIMRS_SYNC_TOKEN` berisi kode acak minimal 24 karakter, misalnya hasil perintah `openssl rand -hex 32`. Masukkan kode yang sama saat login dari semua perangkat. Simpan kode ini secara pribadi, jangan di GitHub.
+6. Setelah deploy selesai, anggota kelompok membuka alamat `*.pages.dev` yang sama dan memakai kode sinkronisasi tersebut.
+
+Cloudflare Free menyediakan D1 sampai 500 MB per database, kuota 5 juta baris dibaca dan 100 ribu baris ditulis per hari. Pages Functions juga memiliki batas permintaan harian pada paket gratis; saat kuota terlampaui, layanan sinkronisasi bisa berhenti sampai kuota direset. Lihat [batas D1](https://developers.cloudflare.com/d1/platform/limits/) dan [kuota Pages Functions](https://developers.cloudflare.com/pages/functions/pricing/).
 
 Kode sinkronisasi adalah kunci bersama API demo. Siapa pun yang memilikinya dapat membaca dan mengubah data bersama. Bila dua perangkat menyimpan perubahan berdasarkan revisi yang sama, server menolak salah satu perubahan; muat ulang halaman untuk mengambil versi terbaru lalu ulangi perubahan. Pembatasan peran dan dokter pada versi ini diterapkan di browser, bukan kontrol otorisasi server. Gunakan data fiktif saja; jangan masukkan data pasien sungguhan. Untuk sistem klinis sungguhan, diperlukan login per pengguna, pemeriksaan hak akses di server, dan penyimpanan basis data yang sesuai.
 
@@ -140,12 +143,15 @@ Pemulihan mengganti data sesuai isi cadangan. Buat cadangan terbaru sebelum memu
 
 ## Teknologi dan susunan berkas
 
-Aplikasi antarmuka dibuat menggunakan **HTML, CSS, dan JavaScript** tanpa framework. Mode lokal menyimpan data pada `localStorage` browser. Server untuk sinkronisasi dibuat menggunakan **Node.js** dan menyimpan data bersama dalam berkas JSON.
+Aplikasi antarmuka dibuat menggunakan **HTML, CSS, dan JavaScript** tanpa framework. Mode lokal menyimpan data pada `localStorage` browser. Demo lokal menggunakan **Node.js** dan berkas JSON; hosting gratis memakai **Cloudflare Pages Functions** dan **D1** untuk sinkronisasi lintas perangkat.
 
 ```text
 .
 ├── index.html              # Halaman login
-├── server.mjs              # Server web dan API sinkronisasi
+├── server.mjs              # Server lokal dan API sinkronisasi JSON
+├── functions/api/state.js  # API sinkronisasi Cloudflare Pages
+├── migrations/             # SQL untuk membuat tabel D1
+├── build-pages.mjs         # Menyiapkan berkas statis untuk Pages
 ├── package.json            # Perintah dan kebutuhan Node.js
 ├── README.md               # Panduan proyek ini
 ├── assets/
@@ -173,7 +179,7 @@ Aplikasi antarmuka dibuat menggunakan **HTML, CSS, dan JavaScript** tanpa framew
 - **Jangan masukkan data pribadi atau kesehatan orang sungguhan.** Gunakan nama, nomor rekam medis, diagnosis, alergi, dan resep fiktif.
 - Login dan peran hanya simulasi. Username dan kata sandi dapat dilihat di kode aplikasi.
 - Kode sinkronisasi hanya kunci sederhana yang dipakai bersama. Tidak ada akun terpisah untuk tiap pengguna, pencatatan audit, atau pengaturan hak akses yang layak untuk data klinis.
-- Sinkronisasi mengirim data melalui API aplikasi dan menyimpannya di berkas JSON server. Gunakan HTTPS serta penyimpanan persisten, tetapi tetap hanya untuk data demo.
+- Sinkronisasi demo online menyimpan data di D1 melalui API Cloudflare Pages. Gunakan hanya untuk data fiktif.
 - Peringatan alergi dan saran kode diagnosis tidak memeriksa interaksi obat, dosis, reaksi silang, ketepatan diagnosis, atau kelayakan tindakan.
 
 ## Anggota kelompok
