@@ -576,17 +576,6 @@
           <input type="password" id="syncToken" class="form-control" placeholder="Opsional (server)" autocomplete="off">
         </div>
       </div>
-      <div class="form-group" id="doctorNameGroup">
-        <label class="form-label" for="doctorName">Nama dokter</label>
-        <select id="doctorName" class="form-control">
-          <option>dr. Andi Wijaya, Sp.PD</option><option>dr. Budi Hartono, Sp.JP</option>
-          <option>dr. Citra Dewi, Sp.A</option><option>dr. Dani Kusuma, Sp.B</option>
-          <option>dr. Eka Putri, Sp.OG</option><option>dr. Fajar Nugroho, Sp.S</option>
-          <option>dr. Gita Lestari, Sp.THT</option><option>dr. Hendra Putra, Sp.M</option>
-          <option>dr. Intan Permata, Sp.PD</option><option>dr. Joko Santoso, Sp.An</option>
-        </select>
-        <small>Pilih nama dokter yang ingin digunakan saat masuk dengan akun Dokter.</small>
-      </div>
       <p class="sync-help">Masukkan kode yang sama pada setiap perangkat untuk menyinkronkan data melalui server. Kosongkan untuk memakai data lokal saja.</p>
       <button class="btn-login" onclick="doLogin()">Masuk ke Sistem</button>
       <p class="login-footnote">Aplikasi demonstrasi akademik. Gunakan hanya data fiktif.</p>
@@ -615,9 +604,6 @@
       err.textContent = 'Nama pengguna atau kata sandi tidak sesuai.';
       return;
     }
-    const displayName = user.role === 'Dokter'
-      ? (document.getElementById('doctorName').value.trim() || user.name)
-      : user.name;
     err.style.display = 'none';
     if (syncToken) {
       try {
@@ -629,7 +615,7 @@
       }
     }
     // sessionStorage isolates each tab so three demo tabs can use different roles.
-    sessionStorage.setItem('simrs_user', JSON.stringify({ username:u, name:displayName, role:user.role, loginAt: new Date().toISOString() }));
+    sessionStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:user.role, loginAt: new Date().toISOString() }));
     localStorage.removeItem('simrs_user');
     window.location.href = 'pages/dashboard.html';
   }

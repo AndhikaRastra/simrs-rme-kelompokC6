@@ -122,6 +122,20 @@
       border-radius: 999px;
     }
 
+    .doctor-switcher {
+      display: none;
+      margin-top: 14px;
+      max-width: 360px;
+    }
+    .doctor-switcher label {
+      display: block;
+      color: #D1E8FF;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .doctor-switcher select { width: 100%; }
+
     .welcome-illustration {
       position: relative;
       z-index: 2;
@@ -370,6 +384,10 @@
           <span class="badge" id="welcomeRole">Admin</span>
           <span class="welcome-pill-note">Rekam Medis Terintegrasi</span>
         </div>
+        <div class="doctor-switcher" id="doctorSwitcherWrap">
+          <label for="doctorSwitcher">Dokter yang sedang menggunakan akun</label>
+          <select class="form-control" id="doctorSwitcher" aria-label="Pilih dokter"></select>
+        </div>
       </div>
 
       <!-- Medical Illustration on Right Side -->
@@ -461,10 +479,32 @@
 <script src="../assets/js/db.js"></script>
 <script src="../assets/js/layout.js"></script>
 <script>
-  const user = JSON.parse(sessionStorage.getItem('simrs_user') || '{}');
+  const user = DB.currentUser();
   document.getElementById('welcomeMsg').textContent = `Selamat datang, ${user.name || 'Pengguna'}`;
   document.getElementById('welcomeDesc').textContent = `Ringkasan layanan SIMRS-RME · ${user.role || 'Petugas'}`;
   document.getElementById('welcomeRole').textContent = user.role || '-';
+  if (user.role === 'Dokter') {
+    const doctors = [
+      'dr. Andi Wijaya, Sp.PD', 'dr. Budi Hartono, Sp.JP', 'dr. Citra Dewi, Sp.A',
+      'dr. Dani Kusuma, Sp.B', 'dr. Eka Putri, Sp.OG', 'dr. Fajar Nugroho, Sp.S',
+      'dr. Gita Lestari, Sp.THT', 'dr. Hendra Putra, Sp.M', 'dr. Intan Permata, Sp.PD',
+      'dr. Joko Santoso, Sp.An'
+    ];
+    const picker = document.getElementById('doctorSwitcher');
+    picker.innerHTML = doctors.map(name => `<option>${name}</option>`).join('');
+    picker.value = doctors.includes(user.name) ? user.name : doctors[0];
+    document.getElementById('doctorSwitcherWrap').style.display = 'block';
+    if (picker.value !== user.name) {
+      user.name = picker.value;
+      sessionStorage.setItem('simrs_user', JSON.stringify(user));
+    }
+    picker.addEventListener('change', () => {
+      user.name = picker.value;
+      sessionStorage.setItem('simrs_user', JSON.stringify(user));
+      document.getElementById('welcomeMsg').textContent = `Selamat datang, ${user.name}`;
+      renderSidebar();
+    });
+  }
   document.getElementById('dateNow').textContent = new Date().toLocaleDateString('id-ID', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
 
   const stats = DB.stats();
