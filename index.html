@@ -578,8 +578,14 @@
       </div>
       <div class="form-group" id="doctorNameGroup">
         <label class="form-label" for="doctorName">Nama dokter</label>
-        <input type="text" id="doctorName" class="form-control" value="dr. Andi Wijaya, Sp.PD" placeholder="Contoh: dr. Andi Wijaya, Sp.PD" autocomplete="name">
-        <small>Nama ini dipakai jika masuk dengan akun dokter. Ganti sesuai dokter yang ingin digunakan.</small>
+        <select id="doctorName" class="form-control">
+          <option>dr. Andi Wijaya, Sp.PD</option><option>dr. Budi Hartono, Sp.JP</option>
+          <option>dr. Citra Dewi, Sp.A</option><option>dr. Dani Kusuma, Sp.B</option>
+          <option>dr. Eka Putri, Sp.OG</option><option>dr. Fajar Nugroho, Sp.S</option>
+          <option>dr. Gita Lestari, Sp.THT</option><option>dr. Hendra Putra, Sp.M</option>
+          <option>dr. Intan Permata, Sp.PD</option><option>dr. Joko Santoso, Sp.An</option>
+        </select>
+        <small>Pilih nama dokter yang ingin digunakan saat masuk dengan akun Dokter.</small>
       </div>
       <p class="sync-help">Masukkan kode yang sama pada setiap perangkat untuk menyinkronkan data melalui server. Kosongkan untuk memakai data lokal saja.</p>
       <button class="btn-login" onclick="doLogin()">Masuk ke Sistem</button>
@@ -596,13 +602,6 @@
     perawat: { password:'perawat123', name:'Ns. Sari D.',   role:'Perawat' },
   };
   document.getElementById('syncToken').value = DB.syncToken();
-
-  document.getElementById('username').addEventListener('input', function() {
-    const u = USERS[this.value.trim()];
-    if (u?.role === 'Dokter' && !document.getElementById('doctorName').value.trim()) {
-      document.getElementById('doctorName').value = u.name;
-    }
-  });
 
   async function doLogin() {
     const u = document.getElementById('username').value.trim();

@@ -106,7 +106,13 @@
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Dokter Penanggun Jawab *</label>
-          <input class="form-control" id="fDokter" type="text" placeholder="Masukkan nama dokter, misalnya dr. Nama, Sp.PD">
+          <select class="form-control" id="fDokter">
+            <option>dr. Andi Wijaya, Sp.PD</option><option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option><option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option><option>dr. Fajar Nugroho, Sp.S</option>
+            <option>dr. Gita Lestari, Sp.THT</option><option>dr. Hendra Putra, Sp.M</option>
+            <option>dr. Intan Permata, Sp.PD</option><option>dr. Joko Santoso, Sp.An</option>
+          </select>
         </div>
         <div class="form-group">
           <label class="form-label">Cara Bayar</label>
@@ -255,7 +261,6 @@
     document.getElementById('modalOverlay').querySelectorAll('textarea').forEach(field => { field.value = ''; });
     document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
     document.getElementById('editId').value = '';
-    document.getElementById('fDokter').value = '';
     const currentUser = DB.currentUser();
     if (currentUser.role === 'Dokter') document.getElementById('fDokter').value = currentUser.name || '';
     document.getElementById('fTanggal').value = localDateISO();

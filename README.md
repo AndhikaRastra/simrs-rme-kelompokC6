@@ -80,7 +80,7 @@ Untuk memperlihatkan hubungan antar menu, ikuti urutan ini:
 | `dokter` | `dokter123` | Dokter |
 | `perawat` | `perawat123` | Perawat |
 
-Akun ini hanya akun contoh untuk demo. Peran ditentukan oleh akun, bukan dipilih terpisah. Saat masuk dengan akun `dokter`, nama dokter dapat diisi sesuai dokter yang ingin diperagakan; nama itu akan tampil sebagai pencatat pada formulir klinis. Nama dokter penanggung jawab kunjungan juga dapat diketik bebas, jadi aplikasi tidak membatasi dokter pada satu nama atau daftar tertentu. Hak akses demo tetap mengikuti peran akun: administrator mengelola data pasien, kunjungan, dan laporan; dokter mengelola pemeriksaan, diagnosis, tindakan, resep, dan resume; perawat mengelola kunjungan serta catatan pemeriksaan dasar dan dapat melihat informasi pasien/riwayat yang diperlukan.
+Akun ini hanya akun contoh untuk demo. Peran ditentukan oleh akun, bukan dipilih terpisah. Saat masuk dengan akun `dokter`, pilih nama dokter dari daftar. Pilihan itu akan otomatis digunakan sebagai pencatat di formulir klinis. Nama dokter penanggung jawab kunjungan dan formulir terkait juga dapat dipilih dari daftar dokter. Hak akses demo tetap mengikuti peran akun: administrator mengelola data pasien, kunjungan, dan laporan; dokter mengelola pemeriksaan, diagnosis, tindakan, resep, dan resume; perawat mengelola kunjungan serta catatan pemeriksaan dasar dan dapat melihat informasi pasien/riwayat yang diperlukan.
 
 Pembatasan peran di versi ini diterapkan di sisi antarmuka/browser. Ini membantu memperagakan pembagian tugas, tetapi belum menjadi kontrol keamanan untuk penggunaan klinis: data demo tetap berada di browser dan API sinkronisasi saat ini memakai satu kode bersama, bukan akun dengan pemeriksaan hak akses server.
 
