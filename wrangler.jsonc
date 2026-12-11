@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "simrs-rme-kelompokc6",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-11",
+  "previews": {},
+  "build": { "command": "node build-pages.mjs" },
+  "assets": {
+    "directory": "./dist/",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}
