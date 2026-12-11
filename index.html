@@ -549,9 +549,9 @@
 
       <div class="login-info">
         <strong>Akun demonstrasi</strong><br>
-        Username: <strong>admin</strong> | Password: <strong>admin123</strong><br>
-        Username: <strong>dokter</strong> | Password: <strong>dokter123</strong><br>
-        Username: <strong>perawat</strong> | Password: <strong>perawat123</strong>
+        Kepala Unit RME: <strong>kepalarme</strong> | Sandi: <strong>rme123</strong><br>
+        Dokter DPJP: <strong>dpjp</strong> | Sandi: <strong>dpjp123</strong><br>
+        Perekam Medis (PMIK): <strong>pmik</strong> | Sandi: <strong>pmik123</strong>
       </div>
 
       <div id="loginError" class="alert alert-danger" style="display:none"></div>
@@ -559,20 +559,20 @@
       <div class="form-row-2">
         <div class="form-group">
           <label class="form-label" for="username">Nama pengguna</label>
-          <input type="text" id="username" class="form-control" placeholder="Masukkan nama pengguna" value="admin" autocomplete="username">
+          <input type="text" id="username" class="form-control" placeholder="Masukkan nama pengguna" value="kepalarme" autocomplete="username">
         </div>
         <div class="form-group">
           <label class="form-label" for="password">Kata sandi</label>
-          <input type="password" id="password" class="form-control" placeholder="Masukkan kata sandi" value="admin123" autocomplete="current-password">
+          <input type="password" id="password" class="form-control" placeholder="Masukkan kata sandi" value="rme123" autocomplete="current-password">
         </div>
       </div>
       <div class="form-row-2">
         <div class="form-group">
           <label class="form-label" for="role">Hak akses</label>
           <select id="role" class="form-control">
-            <option value="Admin">Administrator</option>
-            <option value="Dokter">Dokter</option>
-            <option value="Perawat">Perawat</option>
+            <option value="Kepala Unit RME">Kepala Unit RME</option>
+            <option value="Dokter DPJP">Dokter DPJP</option>
+            <option value="Perekam Medis (PMIK)">Perekam Medis (PMIK)</option>
           </select>
         </div>
         <div class="form-group">
@@ -590,11 +590,24 @@
 <script src="assets/js/db.js"></script>
 <script>
   const USERS = {
-    admin:   { password:'admin123',   name:'Admin Sistem',  role:'Admin' },
-    dokter:  { password:'dokter123',  name:'dr. Andi W.', role:'Dokter' },
-    perawat: { password:'perawat123', name:'Ns. Sari D.',  role:'Perawat' },
+    kepalarme: { password:'rme123',  name:'Raka Pratama, A.Md.RMIK', role:'Kepala Unit RME' },
+    dpjp:      { password:'dpjp123', name:'dr. Andi Wijaya, Sp.PD',   role:'Dokter DPJP' },
+    pmik:      { password:'pmik123', name:'Sari Dewi, A.Md.Kes',      role:'Perekam Medis (PMIK)' },
   };
   document.getElementById('syncToken').value = DB.syncToken();
+
+  document.getElementById('role').addEventListener('change', function() {
+    const match = Object.entries(USERS).find(([, info]) => info.role === this.value);
+    if (match) {
+      document.getElementById('username').value = match[0];
+      document.getElementById('password').value = match[1].password;
+    }
+  });
+
+  document.getElementById('username').addEventListener('input', function() {
+    const u = USERS[this.value.trim()];
+    if (u) document.getElementById('role').value = u.role;
+  });
 
   async function doLogin() {
     const u = document.getElementById('username').value.trim();

@@ -76,9 +76,9 @@ Untuk memperlihatkan hubungan antar menu, ikuti urutan ini:
 
 | Nama pengguna | Kata sandi | Peran tampilan |
 |---|---|---|
-| `admin` | `admin123` | Administrator |
-| `dokter` | `dokter123` | Dokter |
-| `perawat` | `perawat123` | Perawat |
+| `kepalarme` | `rme123` | Kepala Unit RME |
+| `dpjp` | `dpjp123` | Dokter DPJP |
+| `pmik` | `pmik123` | Perekam Medis (PMIK) |
 
 Akun ini hanya akun contoh yang ditanam di aplikasi. Pilihan peran membantu memperagakan tampilan dan **bukan** pembatasan akses yang aman.
 
