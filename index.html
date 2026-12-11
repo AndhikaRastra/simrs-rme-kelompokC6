@@ -576,10 +576,10 @@
           <input type="password" id="syncToken" class="form-control" placeholder="Opsional (server)" autocomplete="off">
         </div>
       </div>
-      <div class="form-group" id="doctorNameGroup" style="display:none">
+      <div class="form-group" id="doctorNameGroup">
         <label class="form-label" for="doctorName">Nama dokter</label>
-        <input type="text" id="doctorName" class="form-control" placeholder="Contoh: dr. Andi Wijaya, Sp.PD" autocomplete="name">
-        <small>Isi nama dokter yang sedang menggunakan akun demo. Hak akses tetap mengikuti peran Dokter.</small>
+        <input type="text" id="doctorName" class="form-control" value="dr. Andi Wijaya, Sp.PD" placeholder="Contoh: dr. Andi Wijaya, Sp.PD" autocomplete="name">
+        <small>Nama ini dipakai jika masuk dengan akun dokter. Ganti sesuai dokter yang ingin digunakan.</small>
       </div>
       <p class="sync-help">Masukkan kode yang sama pada setiap perangkat untuk menyinkronkan data melalui server. Kosongkan untuk memakai data lokal saja.</p>
       <button class="btn-login" onclick="doLogin()">Masuk ke Sistem</button>
@@ -597,17 +597,8 @@
   };
   document.getElementById('syncToken').value = DB.syncToken();
 
-  document.getElementById('role').addEventListener('change', function() {
-    const match = Object.entries(USERS).find(([, info]) => info.role === this.value);
-    if (match) {
-      document.getElementById('username').value = match[0];
-      document.getElementById('password').value = match[1].password;
-    }
-  });
-
   document.getElementById('username').addEventListener('input', function() {
     const u = USERS[this.value.trim()];
-    document.getElementById('doctorNameGroup').style.display = u?.role === 'Dokter' ? 'block' : 'none';
     if (u?.role === 'Dokter' && !document.getElementById('doctorName').value.trim()) {
       document.getElementById('doctorName').value = u.name;
     }
