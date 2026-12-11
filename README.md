@@ -80,7 +80,7 @@ Untuk memperlihatkan hubungan antar menu, ikuti urutan ini:
 | `dokter` | `dokter123` | Dokter |
 | `perawat` | `perawat123` | Perawat |
 
-Akun ini hanya akun contoh untuk demo. Peran ditentukan oleh akun, bukan dipilih terpisah. Setelah mengisi username dan kata sandi akun `dokter`, pilih nama dokter pada langkah berikutnya sebelum masuk ke Dashboard. Nama pilihan otomatis digunakan sebagai pencatat di formulir klinis. Daftar dokter tidak ditampilkan di halaman login utama. Nama dokter penanggung jawab kunjungan dan formulir terkait juga dapat dipilih dari daftar dokter. Hak akses demo tetap mengikuti peran akun: administrator mengelola data pasien, kunjungan, dan laporan; dokter mengelola pemeriksaan, diagnosis, tindakan, resep, dan resume; perawat mengelola kunjungan serta catatan pemeriksaan dasar dan dapat melihat informasi pasien/riwayat yang diperlukan.
+Akun ini hanya akun contoh untuk demo. Peran ditentukan oleh akun, bukan dipilih terpisah. Setelah mengisi username dan kata sandi akun `dokter`, pilih nama dokter pada langkah berikutnya sebelum masuk ke Dashboard. Nama pilihan otomatis digunakan sebagai pencatat di formulir klinis. Dokter hanya dapat membuat, mengubah, atau menghapus pemeriksaan dan diagnosis pada kunjungan yang ditugaskan kepadanya. Dokter tetap dapat melihat seluruh riwayat dan hasil pemeriksaan, termasuk catatan dokter lain. Administrator mengelola data pasien, kunjungan, dan laporan; perawat mengelola kunjungan serta catatan pemeriksaan dasar dan dapat melihat informasi pasien/riwayat yang diperlukan.
 
 Pembatasan peran di versi ini diterapkan di sisi antarmuka/browser. Ini membantu memperagakan pembagian tugas, tetapi belum menjadi kontrol keamanan untuk penggunaan klinis: data demo tetap berada di browser dan API sinkronisasi saat ini memakai satu kode bersama, bukan akun dengan pemeriksaan hak akses server.
 
@@ -118,13 +118,15 @@ Sinkronisasi lewat internet memerlukan server Node.js yang dapat dijangkau semua
 
 ### Menyediakan akses lewat internet
 
-Untuk mengakses dari luar jaringan, deploy proyek sebagai aplikasi **Node.js** pada penyedia hosting. Pilih layanan yang memberi alamat HTTPS dan penyimpanan berkas yang tetap tersedia setelah server dimulai ulang.
+Proyek sudah menyediakan `render.yaml` untuk menyiapkan aplikasi Node.js di Render dengan HTTPS dan disk persisten. Disk ini menyimpan data bersama melewati restart dan deployment. Render mensyaratkan layanan berbayar untuk memasang disk persisten; layanan gratis tidak cocok untuk penyimpanan ini. Lihat [panduan disk persisten Render](https://render.com/docs/disks) dan [referensi Blueprint](https://render.com/docs/blueprint-spec).
 
-1. Hubungkan repositori GitHub ke layanan hosting yang mendukung aplikasi Node.js.
-2. Atur perintah mulai aplikasi menjadi `npm start`.
-3. Tambahkan variabel lingkungan `SIMRS_SYNC_TOKEN` berisi kode acak minimal 24 karakter. Jangan taruh kode ini di berkas proyek atau di GitHub.
-4. Atur `DATA_FILE` ke lokasi berkas pada penyimpanan persisten milik layanan hosting. Jika tidak diatur, server memakai `data/simrs-state.json` di folder aplikasi; sebagian layanan menghapus berkas ini saat deploy atau mulai ulang.
-5. Setelah hosting memberi alamat HTTPS, buka alamat tersebut di setiap perangkat dan gunakan kode sinkronisasi yang sama pada halaman login.
+1. Pastikan perubahan proyek sudah masuk ke GitHub.
+2. Masuk ke Render dengan akun yang dapat mengakses repositori, lalu pilih **New → Blueprint** dan hubungkan repositori `AndhikaRastra/simrs-rme-kelompokC6`.
+3. Tinjau `render.yaml`. Blueprint membuat satu web service dengan paket berbayar dan disk 1 GB. Periksa biaya yang ditampilkan Render sebelum menyetujui pembuatan layanan.
+4. Render membuat `SIMRS_SYNC_TOKEN` acak secara otomatis dan menyimpan data di `/var/data/simrs-state.json` pada disk persisten. Jangan membagikan token tersebut di repositori atau chat umum.
+5. Setelah deploy selesai, salin alamat HTTPS layanan. Semua anggota membuka alamat yang sama dan memasukkan kode sinkronisasi yang sama saat login. Data yang dibuat setelah terhubung akan disinkronkan melalui server.
+
+Kode sinkronisasi adalah kunci bersama API demo. Siapa pun yang memilikinya dapat membaca dan mengubah data bersama. Pembatasan peran dan dokter pada versi ini diterapkan di browser, bukan kontrol otorisasi server. Gunakan data fiktif saja; jangan masukkan data pasien sungguhan. Untuk sistem klinis sungguhan, diperlukan login per pengguna, pemeriksaan hak akses di server, dan penyimpanan basis data yang sesuai.
 
 Kode sinkronisasi berfungsi sebagai kunci bersama untuk API demo. Siapa pun yang memilikinya dapat membaca dan mengubah data bersama. Bila dua perangkat menyimpan perubahan yang sama-sama memakai revisi lama, server menolak salah satunya; muat ulang halaman untuk mengambil versi terbaru lalu ulangi perubahan.
 

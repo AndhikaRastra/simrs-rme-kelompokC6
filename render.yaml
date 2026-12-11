@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: simrs-rme-kelompok-c6
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    disk:
+      name: simrs-shared-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: SIMRS_SYNC_TOKEN
+        generateValue: true
+      - key: DATA_FILE
+        value: /var/data/simrs-state.json

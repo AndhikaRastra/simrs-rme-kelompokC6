@@ -23,7 +23,7 @@
   <div class="topbar">
     <div>
       <div class="page-title">🩺 Pemeriksaan Pasien</div>
-      <div class="page-subtitle">Pencatatan tanda vital dan hasil pemeriksaan fisik</div>
+      <div class="page-subtitle">Catat pemeriksaan pada kunjungan yang ditugaskan kepada Anda. Riwayat pemeriksaan dokter lain tetap dapat dilihat.</div>
     </div>
     <div class="topbar-right">
       <button class="btn btn-primary" onclick="openModal()">➕ Catat Pemeriksaan</button>
@@ -164,15 +164,19 @@
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
+    const user = DB.currentUser();
+    const patients = DB.getPasien().filter(p => user.role !== 'Dokter' ||
+      DB.getKunjungan().some(k => k.pasienId === p.id && DB.isCurrentDoctorVisit(k.id)));
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
-      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+      patients.map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
   }
 
   function loadKunjungan() {
     const pid = document.getElementById('fPasien').value;
     const sel = document.getElementById('fKunjungan');
     sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-      DB.getKunjungan().filter(k => k.pasienId === pid)
+      DB.getKunjungan().filter(k => k.pasienId === pid &&
+        (DB.currentUser().role !== 'Dokter' || DB.isCurrentDoctorVisit(k.id)))
         .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`).join('');
   }
 
@@ -199,6 +203,7 @@
     } else {
       tbody.innerHTML = page.map(x => {
         const p = DB.findPasien(x.pasienId);
+        const canManage = DB.canManageClinicalRecord(x, 'pemeriksaan');
         const imtVal = x.beratBadan && x.tinggiBadan ? (x.beratBadan / ((x.tinggiBadan/100)**2)).toFixed(1) : '-';
         return `<tr>
           <td class="text-sm">${formatDate(x.tanggal)}</td>
@@ -211,9 +216,9 @@
           <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" class="text-sm">${x.keluhanUtama||'-'}</td>
           <td><div class="d-flex gap-8">
             <button class="btn btn-sm" style="background:#e0f2fe;color:#0284c7" onclick="showDetail('${x.id}')">👁</button>
-            <button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="navigate('diagnosis.html',{pasienId:'${x.pasienId}',kunjunganId:'${x.kunjunganId||''}'})" title="Lanjut ke Diagnosis">🔬</button>
+            ${canManage ? `<button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="navigate('diagnosis.html',{pasienId:'${x.pasienId}',kunjunganId:'${x.kunjunganId||''}'})" title="Lanjut ke Diagnosis">🔬</button>
             <button class="btn btn-warning btn-sm" onclick="editPemeriksaan('${x.id}')">✏️</button>
-            <button class="btn btn-danger btn-sm" onclick="hapus('${x.id}')">🗑</button>
+            <button class="btn btn-danger btn-sm" onclick="hapus('${x.id}')">🗑</button>` : '<span class="text-sm text-muted">Hanya lihat</span>'}
           </div></td>
         </tr>`;
       }).join('');
@@ -254,9 +259,12 @@
     const pid = document.getElementById('fPasien').value;
     if (!pid) { showToast('Pilih pasien!', 'danger'); return; }
     const kunjunganId = document.getElementById('fKunjungan').value;
+    const user = DB.currentUser();
+    if (user.role === 'Dokter' && !kunjunganId) { showToast('Pilih kunjungan yang ditugaskan kepada Anda.', 'danger'); return; }
     if (kunjunganId) {
       const kunjungan = DB.findKunjungan(kunjunganId);
       if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
+      if (user.role === 'Dokter' && !DB.isCurrentDoctorVisit(kunjunganId)) { showToast('Anda hanya dapat memeriksa pasien pada kunjungan yang ditugaskan kepada Anda.', 'danger'); return; }
     }
     const data = {
       pasienId: pid,
@@ -274,8 +282,9 @@
       pemeriksaanFisik: document.getElementById('fFisik').value,
     };
     const editId = document.getElementById('editId').value;
-    if (editId) { DB.updatePemeriksaan(editId, data); showToast('Data diperbarui!'); }
-    else { DB.addPemeriksaan(data); showToast('Pemeriksaan berhasil disimpan!'); }
+    const saved = editId ? DB.updatePemeriksaan(editId, data) : DB.addPemeriksaan(data);
+    if (!saved) { showToast('Anda hanya dapat mengubah pemeriksaan pada kunjungan yang ditugaskan kepada Anda.', 'danger'); return; }
+    showToast(editId ? 'Data diperbarui!' : 'Pemeriksaan berhasil disimpan!');
     closeModal();
     renderTable();
   }
@@ -284,6 +293,7 @@
     populatePasien();
     const x = DB.getPemeriksaan().find(e => e.id === id);
     if (!x) return;
+    if (!DB.canManageClinicalRecord(x, 'pemeriksaan')) { showToast('Pemeriksaan dokter lain hanya dapat dilihat.', 'warning'); return; }
     document.getElementById('editId').value = x.id;
     document.getElementById('fPasien').value = x.pasienId; loadKunjungan();
     document.getElementById('fKunjungan').value = x.kunjunganId;
@@ -303,8 +313,11 @@
   }
 
   function hapus(id) {
+    const record = DB.getPemeriksaan().find(x => x.id === id);
+    if (!DB.canManageClinicalRecord(record, 'pemeriksaan')) { showToast('Pemeriksaan dokter lain hanya dapat dilihat.', 'warning'); return; }
     confirmDelete('Hapus data pemeriksaan ini?', () => {
-      DB.deletePemeriksaan(id); showToast('Dihapus.', 'danger'); renderTable();
+      if (!DB.deletePemeriksaan(id)) { showToast('Pemeriksaan ini tidak dapat dihapus oleh akun Anda.', 'danger'); return; }
+      showToast('Dihapus.', 'danger'); renderTable();
     });
   }
 

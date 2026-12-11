@@ -47,6 +47,35 @@ const DB = {
     return Boolean(this.ROLE_RULES[user.role]?.write.includes(key));
   },
 
+  isCurrentDoctorVisit(kunjunganId) {
+    const user = this.currentUser();
+    if (user.role !== 'Dokter') return false;
+    return this.findKunjungan(kunjunganId)?.dokter === user.name;
+  },
+
+  canManageClinicalRecord(record, key) {
+    const user = this.currentUser();
+    if (user.role === 'Dokter') return Boolean(record?.kunjunganId && this.isCurrentDoctorVisit(record.kunjunganId));
+    return this.canWrite(key);
+  },
+
+  canReplaceClinicalRecords(current, next, key) {
+    const user = this.currentUser();
+    if (user.role !== 'Dokter') return this.canWrite(key);
+    const oldById = new Map(current.map(record => [record.id, record]));
+    const newById = new Map(next.map(record => [record.id, record]));
+    for (const oldRecord of current) {
+      if (!this.canManageClinicalRecord(oldRecord, key) &&
+          JSON.stringify(newById.get(oldRecord.id)) !== JSON.stringify(oldRecord)) return false;
+    }
+    for (const newRecord of next) {
+      const oldRecord = oldById.get(newRecord.id);
+      const changed = !oldRecord || JSON.stringify(oldRecord) !== JSON.stringify(newRecord);
+      if (changed && !this.isCurrentDoctorVisit(newRecord.kunjunganId)) return false;
+    }
+    return true;
+  },
+
   set(key, value) {
     if (!this.canWrite(key) && sessionStorage.getItem('simrs_user')) {
       if (typeof showToast === 'function') showToast('Akun ini tidak memiliki izin untuk mengubah data tersebut.', 'warning');
@@ -240,46 +269,70 @@ const DB = {
 
   // ── Pemeriksaan ──────────────────────────────────────────
   getPemeriksaan()     { return this.get('pemeriksaan') || []; },
-  setPemeriksaan(arr)  { this.set('pemeriksaan', arr); },
+  setPemeriksaan(arr)  {
+    const current = this.getPemeriksaan();
+    if (!this.canReplaceClinicalRecords(current, arr, 'pemeriksaan')) return false;
+    this.set('pemeriksaan', arr);
+    return true;
+  },
 
   addPemeriksaan(x) {
+    const user = this.currentUser();
+    if (!this.canWrite('pemeriksaan') || (user.role === 'Dokter' && !this.isCurrentDoctorVisit(x.kunjunganId))) return false;
     const arr = this.getPemeriksaan();
     x.id = this.genId('PE');
     x.createdAt = new Date().toISOString();
     arr.push(x);
-    this.setPemeriksaan(arr);
-    return x;
+    return this.setPemeriksaan(arr) ? x : false;
   },
 
   updatePemeriksaan(id, data) {
+    const current = this.getPemeriksaan().find(x => x.id === id);
+    const user = this.currentUser();
+    if (!current || !this.canManageClinicalRecord(current, 'pemeriksaan') ||
+        (user.role === 'Dokter' && !this.isCurrentDoctorVisit(data.kunjunganId || current.kunjunganId))) return false;
     const arr = this.getPemeriksaan().map(x => x.id === id ? { ...x, ...data } : x);
-    this.setPemeriksaan(arr);
+    return this.setPemeriksaan(arr);
   },
 
   deletePemeriksaan(id) {
-    this.setPemeriksaan(this.getPemeriksaan().filter(x => x.id !== id));
+    const current = this.getPemeriksaan().find(x => x.id === id);
+    if (!current || !this.canManageClinicalRecord(current, 'pemeriksaan')) return false;
+    return this.setPemeriksaan(this.getPemeriksaan().filter(x => x.id !== id));
   },
 
   // ── Diagnosis ────────────────────────────────────────────
   getDiagnosis()     { return this.get('diagnosis') || []; },
-  setDiagnosis(arr)  { this.set('diagnosis', arr); },
+  setDiagnosis(arr)  {
+    const current = this.getDiagnosis();
+    if (!this.canReplaceClinicalRecords(current, arr, 'diagnosis')) return false;
+    this.set('diagnosis', arr);
+    return true;
+  },
 
   addDiagnosis(d) {
+    const user = this.currentUser();
+    if (!this.canWrite('diagnosis') || (user.role === 'Dokter' && !this.isCurrentDoctorVisit(d.kunjunganId))) return false;
     const arr = this.getDiagnosis();
     d.id = this.genId('D');
     d.createdAt = new Date().toISOString();
     arr.push(d);
-    this.setDiagnosis(arr);
-    return d;
+    return this.setDiagnosis(arr) ? d : false;
   },
 
   updateDiagnosis(id, data) {
+    const current = this.getDiagnosis().find(d => d.id === id);
+    const user = this.currentUser();
+    if (!current || !this.canManageClinicalRecord(current, 'diagnosis') ||
+        (user.role === 'Dokter' && !this.isCurrentDoctorVisit(data.kunjunganId || current.kunjunganId))) return false;
     const arr = this.getDiagnosis().map(d => d.id === id ? { ...d, ...data } : d);
-    this.setDiagnosis(arr);
+    return this.setDiagnosis(arr);
   },
 
   deleteDiagnosis(id) {
-    this.setDiagnosis(this.getDiagnosis().filter(d => d.id !== id));
+    const current = this.getDiagnosis().find(d => d.id === id);
+    if (!current || !this.canManageClinicalRecord(current, 'diagnosis')) return false;
+    return this.setDiagnosis(this.getDiagnosis().filter(d => d.id !== id));
   },
 
   // ── Tindakan ─────────────────────────────────────────────
