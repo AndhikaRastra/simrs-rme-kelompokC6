@@ -5,6 +5,13 @@
   "compatibility_date": "2026-12-11",
   "previews": {},
   "build": { "command": "node build-pages.mjs" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "simrs-rme-data",
+      "database_id": "02efc87f-dacd-4518-81ae-5391c5926e9b"
+    }
+  ],
   "assets": {
     "directory": "./dist/",
     "binding": "ASSETS",
