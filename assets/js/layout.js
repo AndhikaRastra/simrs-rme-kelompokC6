@@ -5,7 +5,8 @@
 
 // Auth guard
 (function() {
-  const filename = window.location.pathname.split('/').pop();
+  let filename = window.location.pathname.split('/').pop();
+  if (filename && !filename.includes('.')) filename += '.html';
   if (!sessionStorage.getItem('simrs_user') && filename !== 'index.html') {
     window.location.href = '../index.html';
     return;
@@ -16,7 +17,7 @@
 })();
 
 function renderSidebar() {
-  const activeFile = window.location.pathname.split('/').pop();
+  const activeFile = window.location.pathname.split('/').pop().replace(/\.html$/, '') + '.html';
   const navItems = [
     { label: 'MENU UTAMA', type: 'label' },
     { icon: 'dashboard',    tone: 'tone-sky',    text: 'Dashboard',            href: 'dashboard.html' },
