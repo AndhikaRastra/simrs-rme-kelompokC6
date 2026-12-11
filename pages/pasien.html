@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Data Pasien – SIMRS RME</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
@@ -21,7 +22,7 @@
 
   <div class="content-area">
     <!-- Search & Filter -->
-    <div class="card mb-24">
+    <div class="card card-soft mb-24">
       <div class="card-body" style="padding:16px 22px">
         <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center">
           <div class="search-box">
@@ -188,7 +189,7 @@
 
     const tbody = document.getElementById('tableBody');
     if (page.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">👤</div><h3>Tidak ada data pasien</h3><p>Tambahkan pasien baru atau ubah kata pencarian</p></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9">${emptyStateHtml('patient', 'Tidak ada data pasien', 'Tambahkan pasien baru atau ubah kata pencarian.')}</td></tr>`;
     } else {
       tbody.innerHTML = page.map(p => {
         const color = avatarColor(p.nama);

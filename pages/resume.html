@@ -4,11 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Resume Medis – SIMRS RME</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
   <style>
     .resume-print { background:#fff; border:1px solid #ccc; border-radius:8px; padding:32px; max-width:720px; margin:0 auto; }
-    .resume-header { text-align:center; border-bottom:2px solid #0ea5e9; padding-bottom:16px; margin-bottom:20px; }
-    .resume-header h2 { font-size:18px; font-weight:800; color:#0f172a; }
+    .resume-header { text-align:center; border-bottom:2px solid #0B1957; padding-bottom:16px; margin-bottom:20px; }
+    .resume-brand { display:inline-flex; align-items:center; justify-content:center; gap:12px; margin-bottom:6px; }
+    .resume-brand-logo { width:42px; height:42px; flex-shrink:0; }
+    .resume-brand-logo .brand-logo-svg { width:100%; height:100%; display:block; }
+    .resume-header h2 { font-size:18px; font-weight:800; color:#0B1957; margin:0; }
     .resume-header p  { font-size:12px; color:#64748b; }
     .resume-section { margin-bottom:16px; }
     .resume-section h3 { font-size:12px; font-weight:700; color:#0ea5e9; letter-spacing:1px; text-transform:uppercase; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:8px; }
@@ -38,7 +42,7 @@
   </div>
 
   <div class="content-area">
-    <div class="card mb-24">
+    <div class="card card-cream mb-24">
       <div class="card-body" style="padding:16px 22px">
         <div class="search-box">
           <span class="search-icon">🔍</span>
@@ -88,7 +92,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Kunjungan</label>
-          <select class="form-control" id="fKunjungan">
+          <select class="form-control" id="fKunjungan" onchange="onKunjunganChange()" required>
             <option value="">-- Pilih Kunjungan --</option>
           </select>
         </div>
@@ -101,16 +105,17 @@
         <div class="form-group">
           <label class="form-label">Dokter Penanggung Jawab</label>
           <select class="form-control" id="fDokter">
-            <option>dr. Andi Wijaya, Sp.PD</option>
-            <option>dr. Budi Hartono, Sp.JP</option>
-            <option>dr. Citra Dewi, Sp.A</option>
-            <option>dr. Dani Kusuma, Sp.B</option>
-            <option>dr. Eka Putri, Sp.OG</option>
+            <option>dr. Andi Wijaya, Sp.PD</option><option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option><option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option><option>dr. Fajar Nugroho, Sp.S</option>
+            <option>dr. Gita Lestari, Sp.THT</option><option>dr. Hendra Putra, Sp.M</option>
+            <option>dr. Intan Permata, Sp.PD</option><option>dr. Joko Santoso, Sp.An</option>
           </select>
         </div>
         <div class="form-group">
           <label class="form-label">Status Pulang</label>
-          <select class="form-control" id="fStatusPulang">
+          <select class="form-control" id="fStatusPulang" required>
+            <option value="">-- Pilih Status Pulang --</option>
             <option>Pulang Sembuh</option>
             <option>Pulang Belum Sembuh</option>
             <option>Dirujuk</option>
@@ -174,7 +179,7 @@
 <script>
   let currentPage = 1;
   const PER_PAGE = 10;
-  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fTanggal').value = localDateISO();
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
@@ -183,33 +188,53 @@
   }
 
   function onPasienChange() {
-    const pid = document.getElementById('fPasien').value;
-    const kSel = document.getElementById('fKunjungan');
-    kSel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-      DB.getKunjungan().filter(k => k.pasienId === pid)
-        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`).join('');
+  const pid = document.getElementById('fPasien').value;
+  const kSel = document.getElementById('fKunjungan');
 
-    // Auto-fill diagnosis, tindakan & resep
-    const diagnoses = DB.getDiagnosis().filter(d => d.pasienId === pid);
-    const tindakans = DB.getTindakan().filter(t => t.pasienId === pid);
-    const reseps    = DB.getResep().filter(r => r.pasienId === pid);
-    document.getElementById('fResumeDiagnosis').value = diagnoses.length
-      ? diagnoses.map(d => `${d.kodeICD} – ${d.namaDiagnosis}`).join('; ') : '';
-    document.getElementById('fResumeTindakan').value = tindakans.length
-      ? tindakans.map(t => t.namaTindakan).join(', ') : '';
-    document.getElementById('fResumeResep').value = reseps.length
-      ? reseps.map(r => `${r.namaObat} (${r.jumlah}) – ${r.aturanPakai}`).join('\n') : '';
-    const pems = DB.getPemeriksaan().filter(x => x.pasienId === pid);
-    if (pems.length) {
-      const pe = pems[pems.length-1];
-      document.getElementById('fHasilPemeriksaan').value =
-        `TD: ${pe.tekananDarah||'-'}, Nadi: ${pe.nadi||'-'}x/mnt, Suhu: ${pe.suhu||'-'}°C, SpO₂: ${pe.saturasi||'-'}%`;
-      document.getElementById('fKondisiMasuk').value = pe.keluhanUtama || '';
-    } else {
-      document.getElementById('fHasilPemeriksaan').value = '';
-      document.getElementById('fKondisiMasuk').value = '';
-    }
-  }
+  kSel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
+    DB.getKunjungan()
+      .filter(k => k.pasienId === pid)
+      .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`)
+      .join('');
+
+  // Kosongkan isian sampai kunjungan dipilih
+  document.getElementById('fResumeDiagnosis').value = '';
+  document.getElementById('fResumeTindakan').value = '';
+  document.getElementById('fResumeResep').value = '';
+  document.getElementById('fHasilPemeriksaan').value = '';
+  document.getElementById('fKondisiMasuk').value = '';
+}
+
+function onKunjunganChange() {
+  const pid = document.getElementById('fPasien').value;
+  const kid = document.getElementById('fKunjungan').value;
+
+  const diagnoses = DB.getDiagnosis().filter(
+    d => d.pasienId === pid && d.kunjunganId === kid
+  );
+  const tindakans = DB.getTindakan().filter(
+    t => t.pasienId === pid && t.kunjunganId === kid
+  );
+  const reseps = DB.getResep().filter(
+    r => r.pasienId === pid && r.kunjunganId === kid
+  );
+  const pemeriksaans = DB.getPemeriksaan().filter(
+    p => p.pasienId === pid && p.kunjunganId === kid
+  );
+
+  document.getElementById('fResumeDiagnosis').value =
+    diagnoses.map(d => `${d.kodeICD || ''} – ${d.namaDiagnosis}`).join('; ');
+  document.getElementById('fResumeTindakan').value =
+    tindakans.map(t => t.namaTindakan).join(', ');
+  document.getElementById('fResumeResep').value =
+    reseps.map(r => `${r.namaObat} (${r.jumlah}) – ${r.aturanPakai}`).join('\n');
+
+  const p = pemeriksaans[pemeriksaans.length - 1];
+  document.getElementById('fHasilPemeriksaan').value = p
+    ? `TD: ${p.tekananDarah || '-'}, Nadi: ${p.nadi || '-'}x/mnt, Suhu: ${p.suhu || '-'}°C, SpO₂: ${p.saturasi || '-'}%`
+    : '';
+  document.getElementById('fKondisiMasuk').value = p?.keluhanUtama || '';
+}
 
   function getFiltered() {
     const q = document.getElementById('searchInput').value.toLowerCase();
@@ -228,7 +253,7 @@
 
     const tbody = document.getElementById('tableBody');
     if (!page.length) {
-      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📄</div><h3>Belum ada resume medis</h3><p>Buat resume untuk merangkum hasil pelayanan pasien</p></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7">${emptyStateHtml('document', 'Belum ada resume medis', 'Buat resume untuk merangkum hasil pelayanan pasien.')}</td></tr>`;
     } else {
       tbody.innerHTML = page.map(r => {
         const p = DB.findPasien(r.pasienId);
@@ -267,7 +292,10 @@
     document.getElementById('viewBody').innerHTML = `
       <div class="resume-print">
         <div class="resume-header">
-          <h2>🏥 SIMRS – Rekam Medis Elektronik</h2>
+          <div class="resume-brand">
+            <div class="resume-brand-logo">${brandLogoSvg('resume')}</div>
+            <h2>SIMRS-RME – Rekam Medis Elektronik</h2>
+          </div>
           <p>Rumah Sakit Umum Daerah | Jl. Kesehatan No.1 | Telp: (031) 123-4567</p>
           <p style="margin-top:4px;font-weight:700;font-size:14px">RESUME MEDIS PASIEN</p>
         </div>
@@ -313,18 +341,38 @@
     document.getElementById('viewOverlay').classList.add('show');
   }
 
-  function openModal() { populatePasien(); document.getElementById('modalTitle').textContent = 'Buat Resume Medis'; document.getElementById('modalOverlay').classList.add('show'); }
-  function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); document.getElementById('editId').value = ''; }
+  function openModal() { resetForm(); populatePasien(); document.getElementById('modalTitle').textContent = 'Buat Resume Medis'; document.getElementById('modalOverlay').classList.add('show'); }
+  function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); resetForm(); }
+
+  function resetForm() {
+    document.getElementById('modalOverlay').querySelectorAll('input:not([type="hidden"]), textarea').forEach(field => { field.value = ''; });
+    document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
+    document.getElementById('editId').value = '';
+    const currentUser = DB.currentUser();
+    if (currentUser.role === 'Dokter') document.getElementById('fDokter').value = currentUser.name || '';
+    document.getElementById('fTanggal').value = localDateISO();
+    document.getElementById('fKunjungan').innerHTML = '<option value="">-- Pilih Kunjungan --</option>';
+  }
 
   function saveResume() {
     const pid = document.getElementById('fPasien').value;
     if (!pid) { showToast('Pilih pasien!', 'danger'); return; }
+    const kunjunganId = document.getElementById('fKunjungan').value;
+    const kunjungan = DB.findKunjungan(kunjunganId);
+    const tanggal = document.getElementById('fTanggal').value;
+    const statusPulang = document.getElementById('fStatusPulang').value;
+    if (!kunjunganId || !kunjungan || kunjungan.pasienId !== pid) {
+      showToast('Pilih kunjungan milik pasien ini!', 'danger');
+      return;
+    }
+    if (!tanggal) { showToast('Tanggal resume wajib diisi!', 'danger'); return; }
+    if (!statusPulang) { showToast('Pilih status pulang!', 'danger'); return; }
     const data = {
       pasienId: pid,
-      kunjunganId: document.getElementById('fKunjungan').value,
-      tanggal: document.getElementById('fTanggal').value,
+      kunjunganId: kunjunganId,
+      tanggal,
       dokter: document.getElementById('fDokter').value,
-      statusPulang: document.getElementById('fStatusPulang').value,
+      statusPulang: statusPulang,
       kondisiMasuk: document.getElementById('fKondisiMasuk').value,
       hasilPemeriksaan: document.getElementById('fHasilPemeriksaan').value,
       resumeDiagnosis: document.getElementById('fResumeDiagnosis').value,
@@ -336,6 +384,7 @@
     const editId = document.getElementById('editId').value;
     if (editId) { DB.updateResume(editId, data); showToast('Resume diperbarui!'); }
     else { DB.addResume(data); showToast('Resume medis berhasil disimpan!'); }
+    DB.updateKunjungan(kunjunganId, { status: 'Selesai' });
     closeModal(); renderTable();
   }
 
@@ -372,7 +421,10 @@
       openModal();
       document.getElementById('fPasien').value = params.pasienId;
       onPasienChange();
-      if (params.kunjunganId) document.getElementById('fKunjungan').value = params.kunjunganId;
+      if (params.kunjunganId) {
+        document.getElementById('fKunjungan').value = params.kunjunganId;
+        onKunjunganChange();
+      }
     }
   })();
 </script>

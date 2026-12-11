@@ -3,103 +3,661 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIMRS – Rekam Medis Elektronik</title>
+  <title>SIMRS-RME – Rekam Medis Elektronik</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="assets/css/style.css">
   <style>
-    body { justify-content: center; align-items: center; background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%); }
-    .login-card { background: rgba(255,255,255,0.05); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 48px 40px; width: 100%; max-width: 400px; }
-    .login-logo { text-align: center; margin-bottom: 36px; }
-    .login-logo .icon { width: 64px; height: 64px; background: linear-gradient(135deg, #0ea5e9, #6366f1); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 14px; }
-    .login-logo h1 { font-size: 22px; font-weight: 800; color: #fff; }
-    .login-logo p { font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 4px; }
-    .login-card .form-label { color: rgba(255,255,255,0.7); }
-    .login-card .form-control { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); color: #fff; }
-    .login-card .form-control::placeholder { color: rgba(255,255,255,0.3); }
-    .login-card .form-control:focus { background: rgba(255,255,255,0.12); }
-    .btn-login { width: 100%; padding: 12px; background: linear-gradient(135deg, #0ea5e9, #6366f1); border: none; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: all 0.2s; }
-    .btn-login:hover { opacity: 0.9; transform: translateY(-1px); }
-    .login-info { background: rgba(14,165,233,0.1); border: 1px solid rgba(14,165,233,0.3); border-radius: 10px; padding: 12px 16px; margin-bottom: 24px; color: rgba(255,255,255,0.7); font-size: 12px; line-height: 1.6; }
-    .stars { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-    .star { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.6); animation: twinkle 3s infinite; }
-    @keyframes twinkle { 0%,100%{opacity:0.3;transform:scale(1)} 50%{opacity:1;transform:scale(1.3)} }
+    body {
+      min-height: 100vh;
+      display: block;
+      background: #F4F7FC;
+      padding: 0;
+    }
+
+    .login-layout {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      overflow-x: clip;
+    }
+
+    /* Left Visual Panel */
+    .login-visual {
+      position: relative;
+      background: linear-gradient(145deg, #0B1957 0%, #122C85 52%, #1E46B8 100%);
+      color: #FFFFFF;
+      padding: clamp(20px, 3.2vh, 36px) clamp(24px, 3.5vw, 44px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .login-visual-orb {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .login-visual-orb.orb-1 {
+      width: 340px; height: 340px;
+      top: -110px; right: -90px;
+      background: radial-gradient(circle, rgba(158, 204, 250, 0.24) 0%, rgba(158, 204, 250, 0) 70%);
+    }
+
+    .login-visual-orb.orb-2 {
+      width: 280px; height: 280px;
+      bottom: -80px; left: -70px;
+      background: radial-gradient(circle, rgba(248, 243, 234, 0.14) 0%, rgba(248, 243, 234, 0) 72%);
+    }
+
+    .login-visual-grid {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(209, 232, 255, 0.14) 1px, transparent 1px);
+      background-size: 26px 26px;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .visual-brand {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .visual-brand-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      flex-shrink: 0;
+    }
+
+    .visual-brand-badge svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .visual-brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: #FFFFFF;
+      line-height: 1.2;
+    }
+
+    .visual-brand-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: #D1E8FF;
+      margin-top: 2px;
+    }
+
+    .visual-center {
+      position: relative;
+      z-index: 2;
+      margin: clamp(6px, 1.5vh, 18px) 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .visual-illustration {
+      width: 100%;
+      max-width: clamp(230px, 26vw, 350px);
+      max-height: 29vh;
+      height: auto;
+      margin-bottom: clamp(10px, 1.8vh, 20px);
+      filter: drop-shadow(0 18px 34px rgba(6, 15, 58, 0.35));
+    }
+
+    .visual-center h2 {
+      font-size: clamp(20px, 2vw, 26px);
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      max-width: 460px;
+      margin-bottom: 8px;
+    }
+
+    .visual-center p {
+      font-size: clamp(12.5px, 1.05vw, 13.5px);
+      color: #D1E8FF;
+      max-width: 430px;
+      line-height: 1.55;
+    }
+
+    .visual-features {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .visual-pill {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(209, 232, 255, 0.22);
+      border-radius: 12px;
+      padding: 10px 11px;
+      backdrop-filter: blur(8px);
+    }
+
+    .visual-pill strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #F8F3EA;
+      margin-bottom: 2px;
+    }
+
+    .visual-pill span {
+      font-size: 11px;
+      color: #D1E8FF;
+      line-height: 1.4;
+      display: block;
+    }
+
+    /* Right Form Panel */
+    .login-form-pane {
+      background: linear-gradient(160deg, #F8F3EA 0%, #FFFFFF 48%, #EDF5FF 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: clamp(16px, 2.5vh, 28px) clamp(16px, 2.5vw, 28px);
+      position: relative;
+    }
+
+    .login-card {
+      background: #FFFFFF;
+      border: 1px solid #D9E6F7;
+      border-top: 5px solid #0B1957;
+      border-radius: 18px;
+      padding: clamp(20px, 2.6vh, 28px) clamp(20px, 2.5vw, 32px) clamp(16px, 2vh, 22px);
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 18px 44px rgba(11, 25, 87, 0.1);
+    }
+
+    .login-logo {
+      text-align: center;
+      margin-bottom: clamp(12px, 1.8vh, 18px);
+    }
+
+    .login-logo .icon {
+      width: clamp(50px, 6vh, 58px);
+      height: clamp(50px, 6vh, 58px);
+      background: transparent;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+      box-shadow: 0 8px 20px rgba(11, 25, 87, 0.16);
+    }
+
+    .login-logo .icon .brand-logo-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .login-logo .institution-label {
+      display: inline-block;
+      background: #D1E8FF;
+      color: #0B1957;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin: 0 0 6px;
+    }
+
+    .login-logo h1 {
+      font-size: clamp(20px, 2vw, 22px);
+      font-weight: 800;
+      color: #0B1957;
+      letter-spacing: 0.02em;
+      margin: 0;
+    }
+
+    .login-logo p {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #465B82;
+      margin-top: 3px;
+    }
+
+    .login-card .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .login-card .form-group {
+      margin-bottom: 12px;
+    }
+
+    .login-card .form-label {
+      color: #0B1957;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .login-card .form-control {
+      background: #FFFFFF;
+      border: 1.5px solid #CFDDF0;
+      border-radius: 10px;
+      color: #132144;
+      min-height: 40px;
+      padding: 8px 12px;
+    }
+
+    .login-card .form-control::placeholder { color: #8A9BB8; }
+
+    .login-card .form-control:focus {
+      border-color: #14379B;
+      box-shadow: 0 0 0 3.5px rgba(158, 204, 250, 0.45);
+    }
+
+    .sync-help {
+      color: #56688A;
+      font-size: 11px;
+      line-height: 1.45;
+      margin: -4px 0 12px;
+    }
+
+    .btn-login {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      background: linear-gradient(135deg, #0B1957 0%, #1C3FA8 100%);
+      border: none;
+      border-radius: 10px;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      margin-top: 2px;
+      transition: var(--transition);
+      box-shadow: 0 6px 18px rgba(11, 25, 87, 0.22);
+    }
+
+    .btn-login:hover {
+      background: linear-gradient(135deg, #112578 0%, #244EC7 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(11, 25, 87, 0.28);
+    }
+
+    .btn-login:focus-visible {
+      outline: 3px solid rgba(158, 204, 250, 0.85);
+      outline-offset: 2px;
+    }
+
+    .login-info {
+      background: linear-gradient(135deg, #FBF8F2 0%, #F8F3EA 100%);
+      border: 1px solid #E7DCC8;
+      border-left: 4px solid #0B1957;
+      border-radius: 10px;
+      padding: 9px 13px;
+      margin-bottom: 14px;
+      color: #36486E;
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+
+    .login-info strong:first-child {
+      display: inline-block;
+      margin-bottom: 2px;
+      color: #0B1957;
+      font-size: 11.5px;
+    }
+
+    .login-footnote {
+      border-top: 1px solid #E8EFF8;
+      margin-top: 14px;
+      padding-top: 10px;
+      color: #5E708F;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 960px) {
+      .login-layout {
+        grid-template-columns: 1fr;
+      }
+      .login-visual {
+        padding: 24px 20px;
+      }
+      .visual-illustration {
+        max-width: 260px;
+        max-height: none;
+        margin-bottom: 14px;
+      }
+      .visual-center h2 {
+        font-size: 21px;
+      }
+      .visual-features {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .visual-features {
+        grid-template-columns: 1fr;
+      }
+      .login-card .form-row-2 {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .login-form-pane { padding: 18px 12px; }
+      .login-card { padding: 22px 18px 18px; border-radius: 14px; }
+      .login-logo .icon { width: 52px; height: 52px; }
+    }
   </style>
 </head>
 <body>
-<div class="stars" id="stars"></div>
-<div class="login-card">
-  <div class="login-logo">
-    <div class="icon">🏥</div>
-    <h1>SIMRS – RME</h1>
-    <p>Sistem Rekam Medis Elektronik</p>
-  </div>
+<div class="login-layout">
+  <!-- Left Showcase Panel -->
+  <section class="login-visual" aria-label="Informasi SIMRS-RME">
+    <div class="login-visual-grid"></div>
+    <div class="login-visual-orb orb-1"></div>
+    <div class="login-visual-orb orb-2"></div>
 
-  <div class="login-info">
-    <strong>Demo Login:</strong><br>
-    Username: <strong>admin</strong> | Password: <strong>admin123</strong><br>
-    Username: <strong>dokter</strong> | Password: <strong>dokter123</strong><br>
-    Username: <strong>perawat</strong> | Password: <strong>perawat123</strong>
-  </div>
+    <div class="visual-brand">
+      <div class="visual-brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="simrsBgGrad-hero" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F8F3EA"/>
+              <stop offset="55%" stop-color="#EAF4FF"/>
+              <stop offset="100%" stop-color="#D1E8FF"/>
+            </linearGradient>
+            <linearGradient id="simrsTowerGrad-hero" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#13297A"/>
+              <stop offset="100%" stop-color="#0B1957"/>
+            </linearGradient>
+            <linearGradient id="simrsWingGrad-hero" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#9ECCFA"/>
+              <stop offset="100%" stop-color="#7EB9F5"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#simrsBgGrad-hero)" stroke="#9ECCFA" stroke-width="2"/>
+          <circle cx="32" cy="33" r="21" fill="#D1E8FF" opacity="0.55"/>
+          <rect x="13" y="27" width="10" height="21" rx="2.5" fill="url(#simrsWingGrad-hero)"/>
+          <rect x="15" y="30.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+          <rect x="15" y="35.5" width="4.5" height="2.6" rx="1.2" fill="#D1E8FF"/>
+          <rect x="15" y="40.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+          <rect x="41" y="27" width="10" height="21" rx="2.5" fill="url(#simrsWingGrad-hero)"/>
+          <rect x="44.5" y="30.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+          <rect x="44.5" y="35.5" width="4.5" height="2.6" rx="1.2" fill="#D1E8FF"/>
+          <rect x="44.5" y="40.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+          <rect x="21" y="13" width="22" height="35" rx="4.5" fill="url(#simrsTowerGrad-hero)"/>
+          <rect x="25" y="16" width="14" height="2.8" rx="1.4" fill="#9ECCFA"/>
+          <rect x="29.75" y="21.5" width="4.5" height="12.5" rx="1.4" fill="#F8F3EA"/>
+          <rect x="25.75" y="25.5" width="12.5" height="4.5" rx="1.4" fill="#F8F3EA"/>
+          <rect x="24.5" y="36.8" width="15" height="8.4" rx="2" fill="#D1E8FF"/>
+          <path d="M 25.8 41.2 H 28.2 L 29.7 38.4 L 31.6 43.8 L 33.4 39.6 L 34.7 41.2 H 38.2" fill="none" stroke="#0B1957" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="11" y="47" width="42" height="4" rx="2" fill="#0B1957"/>
+          <rect x="22" y="47.8" width="20" height="1.6" rx="0.8" fill="#9ECCFA" opacity="0.85"/>
+        </svg>
+      </div>
+      <div>
+        <div class="visual-brand-title">SIMRS-RME</div>
+        <div class="visual-brand-sub">Sistem Informasi Manajemen Rumah Sakit</div>
+      </div>
+    </div>
 
-  <div id="loginError" class="alert alert-danger" style="display:none"></div>
+    <div class="visual-center">
+      <!-- Modern Clinical EMR Vector Illustration -->
+      <svg class="visual-illustration" viewBox="0 0 420 270" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustrasi Sistem Rekam Medis Elektronik">
+        <defs>
+          <linearGradient id="screenCard" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#EBF4FF"/>
+          </linearGradient>
+          <linearGradient id="creamBadge" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F8F3EA"/>
+            <stop offset="100%" stop-color="#F2E7D5"/>
+          </linearGradient>
+        </defs>
+        <circle cx="210" cy="136" r="112" fill="#9ECCFA" opacity="0.14"/>
+        <circle cx="210" cy="136" r="82" stroke="#D1E8FF" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="6 6"/>
 
-  <div class="form-group">
-    <label class="form-label">Username</label>
-    <input type="text" id="username" class="form-control" placeholder="Masukkan username" value="admin">
-  </div>
-  <div class="form-group">
-    <label class="form-label">Password</label>
-    <input type="password" id="password" class="form-control" placeholder="Masukkan password" value="admin123">
-  </div>
-  <div class="form-group">
-    <label class="form-label">Role</label>
-    <select id="role" class="form-control">
-      <option value="Admin">Administrator</option>
-      <option value="Dokter">Dokter</option>
-      <option value="Perawat">Perawat</option>
-    </select>
-  </div>
-  <button class="btn-login" onclick="doLogin()">🔐 Masuk ke Sistem</button>
+        <rect x="86" y="44" width="248" height="176" rx="18" fill="url(#screenCard)" stroke="#9ECCFA" stroke-width="2"/>
+        <rect x="86" y="44" width="248" height="34" rx="18" fill="#D1E8FF"/>
+        <rect x="86" y="64" width="248" height="14" fill="#D1E8FF"/>
+        <circle cx="108" cy="61" r="4" fill="#0B1957"/>
+        <circle cx="121" cy="61" r="4" fill="#1E46B8" opacity="0.55"/>
+        <circle cx="134" cy="61" r="4" fill="#9ECCFA"/>
+        <rect x="242" y="55" width="72" height="12" rx="6" fill="#0B1957" opacity="0.14"/>
+
+        <rect x="104" y="92" width="136" height="52" rx="12" fill="#F8F3EA" stroke="#E8DCC8" stroke-width="1.2"/>
+        <circle cx="128" cy="118" r="14" fill="#0B1957"/>
+        <circle cx="128" cy="114" r="4.5" fill="#F8F3EA"/>
+        <path d="M120 126C121.5 121.5 134.5 121.5 136 126" stroke="#F8F3EA" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="150" y="106" width="72" height="7" rx="3.5" fill="#0B1957"/>
+        <rect x="150" y="119" width="52" height="6" rx="3" fill="#9ECCFA"/>
+
+        <rect x="104" y="154" width="136" height="48" rx="12" fill="#0B1957"/>
+        <path d="M116 179H134L142 165L151 191L161 171L168 179H196L203 169L210 185L217 179H228" stroke="#9ECCFA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="228" cy="179" r="3.5" fill="#F8F3EA"/>
+
+        <rect x="250" y="92" width="66" height="32" rx="10" fill="#D1E8FF"/>
+        <rect x="260" y="102" width="26" height="5" rx="2.5" fill="#0B1957"/>
+        <rect x="260" y="111" width="44" height="5" rx="2.5" fill="#1E46B8" opacity="0.5"/>
+
+        <rect x="250" y="132" width="66" height="32" rx="10" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+        <path d="M262 148L268 153L279 142" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="286" y="145" width="20" height="5.5" rx="2.75" fill="#059669" opacity="0.7"/>
+
+        <rect x="250" y="172" width="66" height="30" rx="10" fill="#F8F3EA" stroke="#E8DCC8" stroke-width="1"/>
+        <rect x="260" y="184" width="46" height="6" rx="3" fill="#D97706" opacity="0.75"/>
+
+        <rect x="34" y="102" width="64" height="68" rx="16" fill="url(#creamBadge)" stroke="#9ECCFA" stroke-width="2"/>
+        <circle cx="66" cy="136" r="20" fill="#0B1957"/>
+        <rect x="63" y="125" width="6" height="22" rx="2" fill="#F8F3EA"/>
+        <rect x="55" y="133" width="22" height="6" rx="2" fill="#F8F3EA"/>
+
+        <rect x="322" y="72" width="66" height="66" rx="16" fill="#0B1957" stroke="#9ECCFA" stroke-width="2"/>
+        <path d="M342 90V101C342 108 347 113 354 113C361 113 366 108 366 101V90" stroke="#9ECCFA" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M354 113V119C354 124 358 127 363 127C367 127 370 124 370 120V114" stroke="#D1E8FF" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="370" cy="111" r="4" fill="#F8F3EA"/>
+      </svg>
+
+      <h2>Manajemen Rekam Medis Digital yang Terintegrasi</h2>
+      <p>Kelola data pasien, pendaftaran kunjungan, pemeriksaan klinis, diagnosis ICD-10, tindakan medis, dan e-resep dalam satu alur yang cepat dan tertata.</p>
+    </div>
+
+    <div class="visual-features">
+      <div class="visual-pill">
+        <strong>Alur Klinis Terpadu</strong>
+        <span>Kunjungan hingga resume medis saling terhubung.</span>
+      </div>
+      <div class="visual-pill">
+        <strong>Standar ICD-10</strong>
+        <span>Saran kode diagnosis & catatan klinis terstruktur.</span>
+      </div>
+      <div class="visual-pill">
+        <strong>Laporan & Ekspor</strong>
+        <span>Rekap statistik, CSV, serta backup JSON lokal.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Login Form Panel -->
+  <section class="login-form-pane">
+    <main class="login-card">
+      <div class="login-logo">
+        <div class="icon" aria-hidden="true">
+          <svg class="brand-logo-svg" viewBox="0 0 64 64" role="img" aria-label="Logo SIMRS-RME">
+            <defs>
+              <linearGradient id="simrsBgGrad-login" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F8F3EA"/>
+                <stop offset="55%" stop-color="#EAF4FF"/>
+                <stop offset="100%" stop-color="#D1E8FF"/>
+              </linearGradient>
+              <linearGradient id="simrsTowerGrad-login" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#13297A"/>
+                <stop offset="100%" stop-color="#0B1957"/>
+              </linearGradient>
+              <linearGradient id="simrsWingGrad-login" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#9ECCFA"/>
+                <stop offset="100%" stop-color="#7EB9F5"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#simrsBgGrad-login)" stroke="#9ECCFA" stroke-width="2"/>
+            <circle cx="32" cy="33" r="21" fill="#D1E8FF" opacity="0.55"/>
+            <rect x="13" y="27" width="10" height="21" rx="2.5" fill="url(#simrsWingGrad-login)"/>
+            <rect x="15" y="30.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+            <rect x="15" y="35.5" width="4.5" height="2.6" rx="1.2" fill="#D1E8FF"/>
+            <rect x="15" y="40.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+            <rect x="41" y="27" width="10" height="21" rx="2.5" fill="url(#simrsWingGrad-login)"/>
+            <rect x="44.5" y="30.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+            <rect x="44.5" y="35.5" width="4.5" height="2.6" rx="1.2" fill="#D1E8FF"/>
+            <rect x="44.5" y="40.5" width="4.5" height="2.6" rx="1.2" fill="#F8F3EA"/>
+            <rect x="21" y="13" width="22" height="35" rx="4.5" fill="url(#simrsTowerGrad-login)"/>
+            <rect x="25" y="16" width="14" height="2.8" rx="1.4" fill="#9ECCFA"/>
+            <rect x="29.75" y="21.5" width="4.5" height="12.5" rx="1.4" fill="#F8F3EA"/>
+            <rect x="25.75" y="25.5" width="12.5" height="4.5" rx="1.4" fill="#F8F3EA"/>
+            <rect x="24.5" y="36.8" width="15" height="8.4" rx="2" fill="#D1E8FF"/>
+            <path d="M 25.8 41.2 H 28.2 L 29.7 38.4 L 31.6 43.8 L 33.4 39.6 L 34.7 41.2 H 38.2" fill="none" stroke="#0B1957" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="11" y="47" width="42" height="4" rx="2" fill="#0B1957"/>
+            <rect x="22" y="47.8" width="20" height="1.6" rx="0.8" fill="#9ECCFA" opacity="0.85"/>
+          </svg>
+        </div>
+        <p class="institution-label">Portal Layanan Klinis</p>
+        <h1>SIMRS-RME</h1>
+        <p>Masuk ke Sistem Rekam Medis Elektronik</p>
+      </div>
+
+      <div id="loginCredentials">
+      <div class="login-info">
+        <strong>Akun demonstrasi</strong><br>
+        Administrator — <strong>admin</strong> / <strong>admin123</strong><br>
+        Dokter — <strong>dokter</strong> / <strong>dokter123</strong><br>
+        Perawat — <strong>perawat</strong> / <strong>perawat123</strong>
+      </div>
+
+      <div id="loginError" class="alert alert-danger" style="display:none"></div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="username">Nama pengguna</label>
+          <input type="text" id="username" class="form-control" placeholder="Masukkan nama pengguna" value="admin" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Kata sandi</label>
+          <input type="password" id="password" class="form-control" placeholder="Masukkan kata sandi" value="admin123" autocomplete="current-password">
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="roleInfo">Peran akun</label>
+          <input id="roleInfo" class="form-control" value="Akun menentukan menu dan kewenangan" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="syncToken">Kode sinkronisasi</label>
+          <input type="password" id="syncToken" class="form-control" placeholder="Opsional (server)" autocomplete="off">
+        </div>
+      </div>
+      <p class="sync-help">Masukkan kode yang sama pada setiap perangkat untuk menyinkronkan data melalui server. Kosongkan untuk memakai data lokal saja.</p>
+      <button class="btn-login" onclick="doLogin()">Masuk ke Sistem</button>
+      <p class="login-footnote">Aplikasi demonstrasi akademik. Gunakan hanya data fiktif.</p>
+      </div>
+
+      <div id="doctorChooseStep" style="display:none">
+        <h2>Pilih Dokter</h2>
+        <p>Pilih nama dokter yang akan menggunakan akun ini. Setelah itu, Anda akan masuk ke Dashboard.</p>
+        <div class="form-group">
+          <label class="form-label" for="doctorChooser">Masuk sebagai</label>
+          <select id="doctorChooser" class="form-control">
+            <option>dr. Andi Wijaya, Sp.PD</option><option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option><option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option><option>dr. Fajar Nugroho, Sp.S</option>
+            <option>dr. Gita Lestari, Sp.THT</option><option>dr. Hendra Putra, Sp.M</option>
+            <option>dr. Intan Permata, Sp.PD</option><option>dr. Joko Santoso, Sp.An</option>
+          </select>
+        </div>
+        <button class="btn-login" onclick="continueAsDoctor()">Lanjut ke Dashboard</button>
+      </div>
+    </main>
+  </section>
 </div>
 
 <script src="assets/js/db.js"></script>
 <script>
-  // Generate stars
-  const container = document.getElementById('stars');
-  for (let i = 0; i < 80; i++) {
-    const s = document.createElement('div');
-    s.className = 'star';
-    const size = Math.random() * 3 + 1;
-    s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s`;
-    container.appendChild(s);
-  }
-
   const USERS = {
     admin:   { password:'admin123',   name:'Admin Sistem',  role:'Admin' },
-    dokter:  { password:'dokter123',  name:'dr. Andi W.', role:'Dokter' },
-    perawat: { password:'perawat123', name:'Ns. Sari D.',  role:'Perawat' },
+    dokter:  { password:'dokter123',  name:'dr. Andi Wijaya, Sp.PD', role:'Dokter' },
+    perawat: { password:'perawat123', name:'Ns. Sari D.',   role:'Perawat' },
   };
+  document.getElementById('syncToken').value = DB.syncToken();
 
-  function doLogin() {
+  function continueAsDoctor() {
+    const user = USERS.dokter;
+    sessionStorage.setItem('simrs_user', JSON.stringify({
+      username: 'dokter', name: document.getElementById('doctorChooser').value,
+      role: user.role, loginAt: new Date().toISOString()
+    }));
+    localStorage.removeItem('simrs_user');
+    window.location.href = 'pages/dashboard.html';
+  }
+
+  async function doLogin() {
     const u = document.getElementById('username').value.trim();
     const p = document.getElementById('password').value;
-    const r = document.getElementById('role').value;
+    const syncToken = document.getElementById('syncToken').value.trim();
     const err = document.getElementById('loginError');
 
     const user = USERS[u];
     if (!user || user.password !== p) {
       err.style.display = 'flex';
-      err.textContent = '⚠️ Username atau password salah.';
+      err.textContent = 'Nama pengguna atau kata sandi tidak sesuai.';
       return;
     }
     err.style.display = 'none';
-    localStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:r, loginAt: new Date().toISOString() }));
+    if (syncToken) {
+      try {
+        await DB.connectSync(syncToken);
+      } catch (error) {
+        err.style.display = 'flex';
+        err.textContent = `Koneksi sinkronisasi gagal: ${error.message}`;
+        return;
+      }
+    }
+    if (user.role === 'Dokter') {
+      document.getElementById('loginCredentials').style.display = 'none';
+      document.getElementById('doctorChooseStep').style.display = 'block';
+      return;
+    }
+    // sessionStorage isolates each tab so three demo tabs can use different roles.
+    sessionStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:user.role, loginAt: new Date().toISOString() }));
+    localStorage.removeItem('simrs_user');
     window.location.href = 'pages/dashboard.html';
   }
 
-  document.addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
-
-  // Auto redirect if already logged in
-  if (localStorage.getItem('simrs_user')) window.location.href = 'pages/dashboard.html';
+  document.addEventListener('keypress', e => {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('doctorChooseStep').style.display !== 'none') continueAsDoctor();
+    else doLogin();
+  });
 </script>
 </body>
 </html>

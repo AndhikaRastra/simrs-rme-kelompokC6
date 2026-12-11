@@ -1,0 +1,13 @@
+{
+  "name": "simrs-rme-kelompok-c6",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build:pages": "node build-pages.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Diagnosis – SIMRS RME</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/logo-simrs-rme.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
@@ -12,7 +13,7 @@
   <div class="topbar">
     <div>
       <div class="page-title">🔬 Diagnosis Dokter</div>
-      <div class="page-subtitle">Pencatatan diagnosis berdasarkan ICD-10</div>
+      <div class="page-subtitle">Pencatatan diagnosis berdasarkan ICD-10. Anda dapat melihat semua catatan, tetapi hanya mengubah diagnosis pada kunjungan yang ditugaskan kepada Anda.</div>
     </div>
     <div class="topbar-right">
       <button class="btn btn-primary" onclick="openModal()">➕ Tambah Diagnosis</button>
@@ -20,7 +21,7 @@
   </div>
 
   <div class="content-area">
-    <div class="card mb-24">
+    <div class="card card-cream mb-24">
       <div class="card-body" style="padding:16px 22px">
         <div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center">
           <div class="search-box">
@@ -76,7 +77,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Kunjungan</label>
+          <label class="form-label">Kunjungan *</label>
           <select class="form-control" id="fKunjungan">
             <option value="">-- Pilih Kunjungan --</option>
           </select>
@@ -90,7 +91,7 @@
         <div class="form-group">
           <label class="form-label">Kode ICD-10</label>
           <input class="form-control" id="fKodeICD" placeholder="Contoh: J18.9" oninput="suggestICD(this.value)">
-          <div id="icdSuggest" style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);position:absolute;z-index:100;width:280px;display:none;max-height:180px;overflow-y:auto"></div>
+          <div id="icdSuggest" style="background:#fff;border:1.5px solid #9ECCFA;border-radius:10px;position:absolute;z-index:100;width:290px;max-width:100%;display:none;max-height:190px;overflow-y:auto;box-shadow:0 10px 28px rgba(11,25,87,0.14)"></div>
         </div>
         <div class="form-group" style="flex:2">
           <label class="form-label">Nama Diagnosis *</label>
@@ -107,12 +108,11 @@
         <div class="form-group">
           <label class="form-label">Dokter</label>
           <select class="form-control" id="fDokter">
-            <option>dr. Andi Wijaya, Sp.PD</option>
-            <option>dr. Budi Hartono, Sp.JP</option>
-            <option>dr. Citra Dewi, Sp.A</option>
-            <option>dr. Dani Kusuma, Sp.B</option>
-            <option>dr. Eka Putri, Sp.OG</option>
-            <option>dr. Fajar Nugroho, Sp.S</option>
+            <option>dr. Andi Wijaya, Sp.PD</option><option>dr. Budi Hartono, Sp.JP</option>
+            <option>dr. Citra Dewi, Sp.A</option><option>dr. Dani Kusuma, Sp.B</option>
+            <option>dr. Eka Putri, Sp.OG</option><option>dr. Fajar Nugroho, Sp.S</option>
+            <option>dr. Gita Lestari, Sp.THT</option><option>dr. Hendra Putra, Sp.M</option>
+            <option>dr. Intan Permata, Sp.PD</option><option>dr. Joko Santoso, Sp.An</option>
           </select>
         </div>
       </div>
@@ -133,7 +133,13 @@
 <script>
   let currentPage = 1;
   const PER_PAGE = 10;
-  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('fTanggal').value = localDateISO();
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
 
   // ICD-10 quick suggestions
   const ICD10 = [
@@ -182,16 +188,20 @@
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
+    const user = DB.currentUser();
+    const patients = DB.getPasien().filter(p => user.role !== 'Dokter' ||
+      DB.getKunjungan().some(k => k.pasienId === p.id && DB.isCurrentDoctorVisit(k.id)));
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
-      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+      patients.map(p => `<option value="${escapeHtml(p.id)}">[${escapeHtml(p.noRM)}] ${escapeHtml(p.nama)}</option>`).join('');
   }
 
   function loadKunjungan() {
     const pid = document.getElementById('fPasien').value;
     const sel = document.getElementById('fKunjungan');
     sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-      DB.getKunjungan().filter(k => k.pasienId === pid)
-        .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli}</option>`).join('');
+      DB.getKunjungan().filter(k => k.pasienId === pid &&
+        (DB.currentUser().role !== 'Dokter' || DB.isCurrentDoctorVisit(k.id)))
+        .map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(formatDate(k.tanggal))} – ${escapeHtml(k.poli)}</option>`).join('');
   }
 
   function getFiltered() {
@@ -200,7 +210,7 @@
     const dt = document.getElementById('filterDate').value;
     return DB.getDiagnosis().filter(d => {
       const p = DB.findPasien(d.pasienId);
-      return (!q || p?.nama?.toLowerCase().includes(q) || d.kodeICD?.toLowerCase().includes(q) || d.namaDiagnosis?.toLowerCase().includes(q))
+      return (!q || p?.nama?.toLowerCase().includes(q) || p?.noRM?.toLowerCase().includes(q) || d.kodeICD?.toLowerCase().includes(q) || d.namaDiagnosis?.toLowerCase().includes(q))
           && (!tp || d.tipeDiagnosis === tp)
           && (!dt || d.tanggal === dt);
     }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -215,23 +225,25 @@
 
     const tbody = document.getElementById('tableBody');
     if (!page.length) {
-      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🔬</div><h3>Belum ada data diagnosis</h3></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8">${emptyStateHtml('diagnosis', 'Belum ada data diagnosis', 'Tambahkan diagnosis dokter beserta kode ICD-10.')}</td></tr>`;
     } else {
       tbody.innerHTML = page.map(d => {
         const p = DB.findPasien(d.pasienId);
+        const canManage = DB.canManageClinicalRecord(d, 'diagnosis');
         const tipeColor = d.tipeDiagnosis==='Utama'?'badge-danger':d.tipeDiagnosis==='Penyerta'?'badge-warning':'badge-purple';
         return `<tr>
-          <td class="text-sm">${formatDate(d.tanggal)}</td>
-          <td><div style="font-weight:600">${p?.nama||'-'}</div><div class="text-sm text-muted">${p?.noRM||'-'}</div></td>
-          <td><span class="badge badge-purple">${d.kodeICD||'-'}</span></td>
-          <td style="font-weight:500;max-width:200px">${d.namaDiagnosis||'-'}</td>
-          <td><span class="badge ${tipeColor}">${d.tipeDiagnosis||'-'}</span></td>
-          <td class="text-sm">${d.dokter||'-'}</td>
-          <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.catatan||'-'}</td>
+          <td class="text-sm">${escapeHtml(formatDate(d.tanggal))}</td>
+          <td><div style="font-weight:600">${escapeHtml(p?.nama||'-')}</div><div class="text-sm text-muted">${escapeHtml(p?.noRM||'-')}</div></td>
+          <td><span class="badge badge-purple">${escapeHtml(d.kodeICD||'-')}</span></td>
+          <td style="font-weight:500;max-width:200px">${escapeHtml(d.namaDiagnosis||'-')}</td>
+          <td><span class="badge ${tipeColor}">${escapeHtml(d.tipeDiagnosis||'-')}</span></td>
+          <td class="text-sm">${escapeHtml(d.dokter||'-')}</td>
+          <td class="text-sm text-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.catatan||'-')}</td>
           <td><div class="d-flex gap-8">
-            <button class="btn btn-sm" style="background:#ccfbf1;color:#134e4a" onclick="navigate('tindakan.html',{pasienId:'${d.pasienId}',kunjunganId:'${d.kunjunganId||''}'})" title="Lanjut ke Tindakan">💊</button>
-            <button class="btn btn-warning btn-sm" onclick="editDiagnosis('${d.id}')">✏️</button>
-            <button class="btn btn-danger btn-sm" onclick="hapus('${d.id}')">🗑</button>
+            <button class="btn btn-sm" style="background:#ccfbf1;color:#134e4a" data-action="tindakan" data-pasien-id="${escapeHtml(d.pasienId)}" data-kunjungan-id="${escapeHtml(d.kunjunganId||'')}" title="Lanjut ke Tindakan" aria-label="Lanjut ke Tindakan">🩹</button>
+            <button class="btn btn-sm" style="background:#dbeafe;color:#1e40af" data-action="resep" data-id="${escapeHtml(d.id)}" data-pasien-id="${escapeHtml(d.pasienId)}" data-kunjungan-id="${escapeHtml(d.kunjunganId||'')}" title="Buat resep untuk diagnosis ini" aria-label="Buat resep untuk diagnosis ini">💊</button>
+            ${canManage ? `<button class="btn btn-warning btn-sm" data-action="edit" data-id="${escapeHtml(d.id)}" title="Edit diagnosis" aria-label="Edit diagnosis">✏️</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(d.id)}" title="Hapus diagnosis" aria-label="Hapus diagnosis">🗑</button>` : '<span class="text-sm text-muted">Hanya lihat</span>'}
           </div></td>
         </tr>`;
       }).join('');
@@ -249,6 +261,7 @@
   }
 
   function openModal() {
+    resetForm();
     populatePasien();
     document.getElementById('modalTitle').textContent = 'Tambah Diagnosis';
     document.getElementById('modalOverlay').classList.add('show');
@@ -256,44 +269,63 @@
 
   function closeModal() {
     document.getElementById('modalOverlay').classList.remove('show');
+    resetForm();
+  }
+
+  function resetForm() {
+    document.getElementById('modalOverlay').querySelectorAll('input:not([type="hidden"]), textarea').forEach(field => { field.value = ''; });
+    document.getElementById('modalOverlay').querySelectorAll('select').forEach(field => { field.selectedIndex = 0; });
     document.getElementById('editId').value = '';
+    const currentUser = DB.currentUser();
+    const doctorField = document.getElementById('fDokter');
+    doctorField.disabled = currentUser.role === 'Dokter';
+    if (currentUser.role === 'Dokter') doctorField.value = currentUser.name || '';
+    document.getElementById('fTanggal').value = localDateISO();
+    document.getElementById('fKunjungan').innerHTML = '<option value="">-- Pilih Kunjungan --</option>';
+    document.getElementById('icdSuggest').style.display = 'none';
   }
 
   function saveDiagnosis() {
     const pid = document.getElementById('fPasien').value;
     const nama = document.getElementById('fNamaDiagnosis').value.trim();
-    if (!pid || !nama) { showToast('Pasien dan diagnosis wajib diisi!', 'danger'); return; }
+    const tanggal = document.getElementById('fTanggal').value;
+    if (!pid || !nama || !tanggal) { showToast('Pasien, tanggal, dan diagnosis wajib diisi!', 'danger'); return; }
+    const kunjunganId = document.getElementById('fKunjungan').value;
+    const kunjungan = DB.findKunjungan(kunjunganId);
+    if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
+    const editId = document.getElementById('editId').value;
+    const user = DB.currentUser();
+    if (user.role === 'Dokter' && !DB.isCurrentDoctorVisit(kunjunganId)) { showToast('Anda hanya dapat membuat diagnosis untuk kunjungan yang ditugaskan kepada Anda.', 'danger'); return; }
+    const existing = editId ? DB.getDiagnosis().find(d => d.id === editId) : null;
+    if (editId && !DB.canManageClinicalRecord(existing, 'diagnosis')) { showToast('Diagnosis dokter lain hanya dapat dilihat.', 'warning'); return; }
+    const isLinkedToPrescription = editId && DB.getResep().some(resep => resep.diagnosisId === editId);
+    if (isLinkedToPrescription && (existing?.pasienId !== pid || existing?.kunjunganId !== kunjunganId)) {
+      showToast('Diagnosis ini sudah digunakan resep. Ubah atau hapus resep terkait sebelum memindahkan diagnosis.', 'danger');
+      return;
+    }
     const data = {
       pasienId: pid,
-      kunjunganId: document.getElementById('fKunjungan').value,
-      tanggal: document.getElementById('fTanggal').value,
-      kodeICD: document.getElementById('fKodeICD').value,
+      kunjunganId,
+      tanggal,
+      kodeICD: document.getElementById('fKodeICD').value.trim(),
       namaDiagnosis: nama,
       tipeDiagnosis: document.getElementById('fTipe').value,
-      dokter: document.getElementById('fDokter').value,
+      dokter: user.role === 'Dokter' ? user.name : document.getElementById('fDokter').value,
       catatan: document.getElementById('fCatatan').value,
     };
-    const editId = document.getElementById('editId').value;
-    if (editId) { DB.updateDiagnosis(editId, data); showToast('Diagnosis diperbarui!'); }
-    else { DB.addDiagnosis(data); showToast('Diagnosis berhasil disimpan!'); }
+    const saved = editId ? DB.updateDiagnosis(editId, data) : DB.addDiagnosis(data);
+    if (!saved) { showToast('Anda hanya dapat mencatat diagnosis pada kunjungan yang ditugaskan kepada Anda.', 'danger'); return; }
+    showToast(editId ? 'Diagnosis diperbarui!' : 'Diagnosis berhasil disimpan!');
     closeModal();
     renderTable();
 
-  (function initFromQuery() {
-    const params = getParams();
-    if (params.pasienId) {
-      openModal();
-      document.getElementById('fPasien').value = params.pasienId;
-      loadKunjungan();
-      if (params.kunjunganId) document.getElementById('fKunjungan').value = params.kunjunganId;
-    }
-  })();
   }
 
   function editDiagnosis(id) {
     populatePasien();
     const d = DB.getDiagnosis().find(x => x.id === id);
     if (!d) return;
+    if (!DB.canManageClinicalRecord(d, 'diagnosis')) { showToast('Diagnosis dokter lain hanya dapat dilihat.', 'warning'); return; }
     document.getElementById('editId').value = d.id;
     document.getElementById('fPasien').value = d.pasienId; loadKunjungan();
     document.getElementById('fKunjungan').value = d.kunjunganId;
@@ -301,17 +333,42 @@
     document.getElementById('fKodeICD').value = d.kodeICD;
     document.getElementById('fNamaDiagnosis').value = d.namaDiagnosis;
     document.getElementById('fTipe').value = d.tipeDiagnosis;
-    document.getElementById('fDokter').value = d.dokter;
+    const currentUser = DB.currentUser();
+    document.getElementById('fDokter').value = currentUser.role === 'Dokter' ? currentUser.name : d.dokter;
+    document.getElementById('fDokter').disabled = currentUser.role === 'Dokter';
     document.getElementById('fCatatan').value = d.catatan;
     document.getElementById('modalTitle').textContent = 'Edit Diagnosis';
     document.getElementById('modalOverlay').classList.add('show');
   }
 
   function hapus(id) {
+    const diagnosis = DB.getDiagnosis().find(d => d.id === id);
+    if (!DB.canManageClinicalRecord(diagnosis, 'diagnosis')) { showToast('Diagnosis dokter lain hanya dapat dilihat.', 'warning'); return; }
+    if (DB.getResep().some(resep => resep.diagnosisId === id)) {
+      showToast('Diagnosis ini masih ditautkan ke resep. Hapus atau ubah tautan resep terlebih dahulu.', 'danger');
+      return;
+    }
     confirmDelete('Hapus data diagnosis ini?', () => {
-      DB.deleteDiagnosis(id); showToast('Dihapus.', 'danger'); renderTable();
+      if (!DB.deleteDiagnosis(id)) { showToast('Diagnosis ini tidak dapat dihapus oleh akun Anda.', 'danger'); return; }
+      showToast('Dihapus.', 'danger'); renderTable();
     });
   }
+
+  document.getElementById('tableBody').addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    if (button.dataset.action === 'edit') editDiagnosis(button.dataset.id);
+    if (button.dataset.action === 'delete') hapus(button.dataset.id);
+    if (button.dataset.action === 'tindakan') navigate('tindakan.html', {
+      pasienId: button.dataset.pasienId,
+      kunjunganId: button.dataset.kunjunganId
+    });
+    if (button.dataset.action === 'resep') navigate('resep.html', {
+      pasienId: button.dataset.pasienId,
+      kunjunganId: button.dataset.kunjunganId,
+      diagnosisId: button.dataset.id
+    });
+  });
 
   renderTable();
 
