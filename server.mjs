@@ -2,7 +2,7 @@ import http from 'node:http';
 import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { timingSafeEqual } from 'node:crypto';
+import { authenticateDemo, filterState, mergeState, verifySession } from './functions/api/access.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -15,8 +15,8 @@ const CONTENT_TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
 };
 
-if (!TOKEN || TOKEN.length < 24) {
-  console.error('Set SIMRS_SYNC_TOKEN to a random value with at least 24 characters.');
+if (TOKEN.length < 24 || (process.env.SIMRS_AUTH_SECRET || '').length < 32) {
+  console.error('Set SIMRS_SYNC_TOKEN (at least 24 characters) and SIMRS_AUTH_SECRET (at least 32 characters).');
   process.exit(1);
 }
 
@@ -30,13 +30,6 @@ if (existsSync(DATA_FILE)) {
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(value));
-}
-
-function authorized(req) {
-  const value = req.headers.authorization || '';
-  const expected = Buffer.from(`Bearer ${TOKEN}`);
-  const actual = Buffer.from(value);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 function saveDatabase() {
@@ -58,9 +51,20 @@ async function readBody(req) {
 
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (pathname === '/api/auth') {
+    if (req.method !== 'POST') return json(res, 405, { error: 'Metode tidak diizinkan.' });
+    try {
+      const result = await authenticateDemo(await readBody(req), process.env);
+      return json(res, result.status, result.error ? { error: result.error } : { token: result.token, user: result.user });
+    } catch (error) {
+      return json(res, 400, { error: error.message || 'Data login tidak valid.' });
+    }
+  }
+
   if (pathname === '/api/state') {
-    if (!authorized(req)) return json(res, 401, { error: 'Kode sinkronisasi tidak sesuai.' });
-    if (req.method === 'GET') return json(res, 200, database);
+    const user = await verifySession({ headers: new Headers({ Authorization: req.headers.authorization || '' }) }, process.env);
+    if (!user) return json(res, 401, { error: 'Sesi tidak valid atau sudah kedaluwarsa. Silakan masuk kembali.' });
+    if (req.method === 'GET') return json(res, 200, { revision: database.revision, state: filterState(database.state, user) });
     if (req.method === 'PUT') {
       try {
         const payload = await readBody(req);
@@ -70,11 +74,12 @@ const server = http.createServer(async (req, res) => {
         if (Number(payload.revision) !== database.revision) {
           return json(res, 409, { error: 'Data berubah dari perangkat lain. Muat ulang halaman sebelum menyimpan lagi.' });
         }
-        database = { revision: database.revision + 1, state: payload.state };
+        const state = mergeState(database.state, payload.state, user);
+        database = { revision: database.revision + 1, state };
         saveDatabase();
         return json(res, 200, { revision: database.revision });
       } catch (error) {
-        return json(res, 400, { error: error.message || 'Permintaan tidak dapat dibaca.' });
+        return json(res, 403, { error: error.message || 'Perubahan tidak diizinkan.' });
       }
     }
     res.setHeader('Allow', 'GET, PUT');

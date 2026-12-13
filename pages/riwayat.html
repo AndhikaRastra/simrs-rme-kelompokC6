@@ -137,7 +137,7 @@
     const sel = document.getElementById('selectPasien');
     const prev = keepSelected ? sel.value : '';
     const q = document.getElementById('filterPasienInput').value.toLowerCase();
-    const list = DB.getPasien().filter(p =>
+    const list = DB.visiblePatients().filter(p =>
       !q || p.nama?.toLowerCase().includes(q) || p.noRM?.toLowerCase().includes(q)
     );
     sel.innerHTML = '<option value="">-- Pilih Pasien untuk Melihat Timeline --</option>' +
@@ -153,15 +153,16 @@
       return;
     }
 
+    if (!DB.canAccessPatient(pid)) { container.innerHTML = `<div class="card"><div class="card-body">${emptyStateHtml('history', 'Riwayat tidak dapat diakses', 'Pasien ini tidak berada dalam poli atau penugasan Anda.')}</div></div>`; return; }
     const p = DB.findPasien(pid);
     if (!p) return;
 
-    const kunjungans   = DB.getKunjungan().filter(k => k.pasienId === pid).sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal));
-    const pemeriksaans = DB.getPemeriksaan().filter(x => x.pasienId === pid);
-    const diagnosiss   = DB.getDiagnosis().filter(d => d.pasienId === pid);
-    const tindakans    = DB.getTindakan().filter(t => t.pasienId === pid);
-    const reseps       = DB.getResep().filter(r => r.pasienId === pid);
-    const resumes      = DB.getResume().filter(r => r.pasienId === pid);
+    const kunjungans   = DB.visibleVisits().filter(k => k.pasienId === pid).sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal));
+    const pemeriksaans = DB.visibleRecords('pemeriksaan').filter(x => x.pasienId === pid);
+    const diagnosiss   = DB.visibleRecords('diagnosis').filter(d => d.pasienId === pid);
+    const tindakans    = DB.visibleRecords('tindakan').filter(t => t.pasienId === pid);
+    const reseps       = DB.visibleRecords('resep').filter(r => r.pasienId === pid);
+    const resumes      = DB.visibleRecords('resume').filter(r => r.pasienId === pid);
 
     const hasAlergi = p.alergi && p.alergi !== '-';
 

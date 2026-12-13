@@ -188,9 +188,7 @@
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
-    const user = DB.currentUser();
-    const patients = DB.getPasien().filter(p => user.role !== 'Dokter' ||
-      DB.getKunjungan().some(k => k.pasienId === p.id && DB.isCurrentDoctorVisit(k.id)));
+    const patients = DB.visiblePatients();
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
       patients.map(p => `<option value="${escapeHtml(p.id)}">[${escapeHtml(p.noRM)}] ${escapeHtml(p.nama)}</option>`).join('');
   }
@@ -199,8 +197,7 @@
     const pid = document.getElementById('fPasien').value;
     const sel = document.getElementById('fKunjungan');
     sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-      DB.getKunjungan().filter(k => k.pasienId === pid &&
-        (DB.currentUser().role !== 'Dokter' || DB.isCurrentDoctorVisit(k.id)))
+      DB.visibleVisits().filter(k => k.pasienId === pid)
         .map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(formatDate(k.tanggal))} – ${escapeHtml(k.poli)}</option>`).join('');
   }
 
@@ -208,7 +205,7 @@
     const q  = document.getElementById('searchInput').value.toLowerCase();
     const tp = document.getElementById('filterTipe').value;
     const dt = document.getElementById('filterDate').value;
-    return DB.getDiagnosis().filter(d => {
+    return DB.visibleRecords('diagnosis').filter(d => {
       const p = DB.findPasien(d.pasienId);
       return (!q || p?.nama?.toLowerCase().includes(q) || p?.noRM?.toLowerCase().includes(q) || d.kodeICD?.toLowerCase().includes(q) || d.namaDiagnosis?.toLowerCase().includes(q))
           && (!tp || d.tipeDiagnosis === tp)

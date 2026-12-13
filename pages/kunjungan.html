@@ -35,7 +35,7 @@
           </select>
           <select class="form-control" id="filterPoli" onchange="renderTable()" style="width:160px">
             <option value="">Semua Poli</option>
-            <option>Poli Umum</option><option>Poli Jantung</option><option>Poli Paru</option>
+            <option>Poli Umum</option><option>Poli Penyakit Dalam</option><option>Poli Anestesi</option><option>Poli Jantung</option><option>Poli Paru</option>
             <option>Poli Anak</option><option>Poli Kandungan</option><option>Poli Bedah</option>
             <option>Poli Saraf</option><option>Poli THT</option><option>Poli Mata</option>
             <option>Poli Kulit</option><option>Poli Gigi</option>
@@ -153,7 +153,7 @@
   // Populate pasien dropdown
   function populatePasienDropdown() {
     const sel = document.getElementById('fPasien');
-    const pasienList = DB.getPasien();
+    const pasienList = DB.visiblePatients();
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
       pasienList.map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
   }
@@ -163,7 +163,7 @@
     const st  = document.getElementById('filterStatus').value;
     const pl  = document.getElementById('filterPoli').value;
     const dt  = document.getElementById('filterDate').value;
-    return DB.getKunjungan().filter(k => {
+    return DB.visibleVisits().filter(k => {
       const p = DB.findPasien(k.pasienId);
       const matchQ = !q || p?.nama?.toLowerCase().includes(q) || k.poli?.toLowerCase().includes(q) || k.dokter?.toLowerCase().includes(q);
       return matchQ && (!st||k.status===st) && (!pl||k.poli===pl) && (!dt||k.tanggal===dt);
@@ -171,7 +171,7 @@
   }
 
   function renderSummary() {
-    const all = DB.getKunjungan();
+    const all = DB.visibleVisits();
     const today = localDateISO();
     document.getElementById('summaryCards').innerHTML = [
       { label:'Total Kunjungan', value:all.length, icon:'clipboard', color:'blue' },
@@ -212,13 +212,13 @@
           <td><div class="d-flex gap-8">
             <button class="btn btn-sm" style="background:#e0f2fe;color:#0284c7" onclick="navigate('pemeriksaan.html',{pasienId:'${k.pasienId}',kunjunganId:'${k.id}'})" title="Lanjut ke Pemeriksaan">🩺</button>
             <button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="navigate('riwayat.html',{pasienId:'${k.pasienId}'})" title="Lihat Riwayat Pasien">📜</button>
-            <button class="btn btn-warning btn-sm" onclick="editKunjungan('${k.id}')">✏️</button>
+            ${DB.currentUser().role === 'Admin' ? `<button class="btn btn-warning btn-sm" onclick="editKunjungan('${k.id}')" title="Ubah poli/dokter/status">✏️ Pindah</button>` : ''}
             <select class="form-control" style="width:150px;padding:4px 8px;font-size:12px" onchange="updateStatus('${k.id}',this.value)">
               <option${k.status==='Menunggu'?' selected':''}>Menunggu</option>
               <option${k.status==='Dalam Pemeriksaan'?' selected':''}>Dalam Pemeriksaan</option>
               <option${k.status==='Selesai'?' selected':''}>Selesai</option>
             </select>
-            <button class="btn btn-danger btn-sm" onclick="hapusKunjungan('${k.id}')">🗑</button>
+            ${DB.currentUser().role === 'Admin' ? `<button class="btn btn-danger btn-sm" onclick="hapusKunjungan('${k.id}')">🗑</button>` : ''}
           </div></td>
         </tr>`;
       }).join('');
@@ -237,6 +237,7 @@
   }
 
   function updateStatus(id, status) {
+    if (!DB.canAccessVisit(DB.findKunjungan(id))) { showToast('Kunjungan ini berada di luar poli atau penugasan Anda.', 'warning'); renderTable(); return; }
     const hasResume = DB.getResume().some(r => r.kunjunganId === id);
     if (hasResume && status !== 'Selesai') { showToast('Kunjungan dengan resume medis harus berstatus Selesai.', 'warning'); renderTable(); return; }
     DB.updateKunjungan(id, { status });
@@ -246,6 +247,7 @@
   }
 
   function openModal() {
+    if (DB.currentUser().role !== 'Admin') { showToast('Hanya admin yang dapat mendaftarkan atau memindahkan kunjungan.', 'warning'); return; }
     resetForm();
     populatePasienDropdown();
     document.getElementById('modalTitle').textContent = 'Registrasi Kunjungan Baru';
@@ -267,6 +269,7 @@
   }
 
   function saveKunjungan() {
+    if (DB.currentUser().role !== 'Admin') { showToast('Hanya admin yang dapat mendaftarkan atau memindahkan kunjungan.', 'warning'); return; }
     const pasienId = document.getElementById('fPasien').value;
     const keluhan  = document.getElementById('fKeluhan').value.trim();
     if (!pasienId) { showToast('Pilih pasien terlebih dahulu!', 'danger'); return; }
@@ -296,6 +299,7 @@
   }
 
   function editKunjungan(id) {
+    if (DB.currentUser().role !== 'Admin') { showToast('Hanya admin yang dapat memindahkan kunjungan ke poli atau dokter lain.', 'warning'); return; }
     populatePasienDropdown();
     const k = DB.findKunjungan(id);
     if (!k) return;

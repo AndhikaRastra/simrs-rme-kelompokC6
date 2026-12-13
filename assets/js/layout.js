@@ -5,19 +5,23 @@
 
 // Auth guard
 (function() {
+  // Cloudflare serves clean URLs (for example /pages/dashboard) for .html files.
+  // Normalize the route before checking permissions so the guard does not treat
+  // an allowed clean URL as forbidden and redirect back to the same route.
   let filename = window.location.pathname.split('/').pop();
   if (filename && !filename.includes('.')) filename += '.html';
   if (!sessionStorage.getItem('simrs_user') && filename !== 'index.html') {
-    window.location.href = '../index.html';
+    window.location.replace('../index.html');
     return;
   }
   if (sessionStorage.getItem('simrs_user') && filename !== 'index.html' && !DB.canAccessPage(filename)) {
-    window.location.replace('dashboard.html');
+    const fallback = DB.canAccessPage('dashboard.html') ? 'dashboard.html' : '../index.html';
+    window.location.replace(fallback);
   }
 })();
 
 function renderSidebar() {
-  const activeFile = window.location.pathname.split('/').pop().replace(/\.html$/, '') + '.html';
+  const activeFile = window.location.pathname.split('/').pop();
   const navItems = [
     { label: 'MENU UTAMA', type: 'label' },
     { icon: 'dashboard',    tone: 'tone-sky',    text: 'Dashboard',            href: 'dashboard.html' },
@@ -62,7 +66,7 @@ function renderSidebar() {
         <div class="user-avatar">${getInitials(user.name || 'U')}</div>
         <div>
           <div class="user-name">${user.name || 'Pengguna'}</div>
-          <div class="user-role">${user.role || '-'}</div>
+          <div class="user-role">${user.role || '-'}${user.poli ? ` · ${user.poli}` : ''}</div>
         </div>
       </div>
       <button onclick="logout()" class="btn btn-secondary btn-sm sidebar-logout-btn">${iconSvg('logout')} Keluar</button>
@@ -213,6 +217,9 @@ initMobileNav();
 // Hide editing controls when a role can read a module but cannot change it.
 (function applyReadOnlyMode() {
   const filename = window.location.pathname.split('/').pop();
+  if (filename === 'kunjungan.html' && DB.currentUser().role !== 'Admin') {
+    document.querySelectorAll('button[onclick*="openModal"], .topbar-right > button, button[onclick*="editKunjungan"], button[onclick*="hapusKunjungan"]').forEach(button => button.style.display = 'none');
+  }
   const pageKey = {
     'pasien.html':'pasien', 'kunjungan.html':'kunjungan', 'pemeriksaan.html':'pemeriksaan',
     'diagnosis.html':'diagnosis', 'tindakan.html':'tindakan', 'resep.html':'resep', 'resume.html':'resume',

@@ -180,14 +180,14 @@
   function populatePasien() {
     const sel = document.getElementById('fPasien');
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
-      DB.getPasien().map(p => `<option value="${escapeHtml(p.id)}">[${escapeHtml(p.noRM)}] ${escapeHtml(p.nama)}</option>`).join('');
+      DB.visiblePatients().map(p => `<option value="${escapeHtml(p.id)}">[${escapeHtml(p.noRM)}] ${escapeHtml(p.nama)}</option>`).join('');
   }
 
   function loadKunjungan() {
     const pid = document.getElementById('fPasien').value;
     const sel = document.getElementById('fKunjungan');
     sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-      DB.getKunjungan().filter(k => k.pasienId === pid)
+      DB.visibleVisits().filter(k => k.pasienId === pid)
         .map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(formatDate(k.tanggal))} – ${escapeHtml(k.poli)}</option>`).join('');
     loadDiagnosis();
   }
@@ -196,7 +196,7 @@
     const pid = document.getElementById('fPasien').value;
     const kunjunganId = document.getElementById('fKunjungan').value;
     const sel = document.getElementById('fDiagnosis');
-    const diagnoses = DB.getDiagnosis().filter(d => d.pasienId === pid && d.kunjunganId === kunjunganId);
+      const diagnoses = DB.visibleRecords('diagnosis').filter(d => d.pasienId === pid && d.kunjunganId === kunjunganId);
     sel.innerHTML = '<option value="">' + (kunjunganId ? '-- Pilih Diagnosis --' : '-- Pilih pasien dan kunjungan terlebih dahulu --') + '</option>' +
       diagnoses.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.kodeICD || 'Tanpa kode')} — ${escapeHtml(d.namaDiagnosis)} (${escapeHtml(d.tipeDiagnosis || 'Diagnosis')})</option>`).join('');
     sel.disabled = !kunjunganId || diagnoses.length === 0;
@@ -211,9 +211,9 @@
     const q  = document.getElementById('searchInput').value.toLowerCase();
     const st = document.getElementById('filterStatus').value;
     const dt = document.getElementById('filterDate').value;
-    return DB.getResep().filter(r => {
+    return DB.visibleRecords('resep').filter(r => {
       const p = DB.findPasien(r.pasienId);
-      const diagnosis = DB.getDiagnosis().find(d => d.id === r.diagnosisId);
+      const diagnosis = DB.visibleRecords('diagnosis').find(d => d.id === r.diagnosisId);
       return (!q || p?.nama?.toLowerCase().includes(q) || p?.noRM?.toLowerCase().includes(q) || r.namaObat?.toLowerCase().includes(q) || r.dokter?.toLowerCase().includes(q) || diagnosis?.namaDiagnosis?.toLowerCase().includes(q) || diagnosis?.kodeICD?.toLowerCase().includes(q))
           && (!st || r.status === st)
           && (!dt || r.tanggal === dt);
@@ -233,7 +233,7 @@
     } else {
       tbody.innerHTML = page.map(r => {
         const p = DB.findPasien(r.pasienId);
-        const diagnosis = DB.getDiagnosis().find(d => d.id === r.diagnosisId);
+        const diagnosis = DB.visibleRecords('diagnosis').find(d => d.id === r.diagnosisId);
         const sBadge = r.status === 'Diserahkan' ? 'badge-success' : r.status === 'Sudah Disiapkan' ? 'badge-warning' : 'badge-info';
         return `<tr>
           <td class="text-sm">${escapeHtml(formatDate(r.tanggal))}</td>
@@ -301,7 +301,7 @@
     const kunjungan = DB.findKunjungan(kunjunganId);
     if (!kunjungan || kunjungan.pasienId !== pid) { showToast('Pilih kunjungan milik pasien ini!', 'danger'); return; }
     const diagnosisId = document.getElementById('fDiagnosis').value;
-    const diagnosis = DB.getDiagnosis().find(d => d.id === diagnosisId && d.pasienId === pid && d.kunjunganId === kunjunganId);
+    const diagnosis = DB.visibleRecords('diagnosis').find(d => d.id === diagnosisId && d.pasienId === pid && d.kunjunganId === kunjunganId);
     if (!diagnosis) { showToast('Pilih diagnosis yang sesuai dengan pasien dan kunjungan ini!', 'danger'); return; }
 
     // Peringatan ini hanya pengingat; aplikasi demo tidak dapat memverifikasi keamanan obat.
@@ -331,7 +331,7 @@
   function editResep(id) {
     populatePasien();
     const r = DB.getResep().find(x => x.id === id);
-    if (!r) return;
+    if (!r || !DB.canManageClinicalRecord(r, 'resep')) { showToast('Resep ini berada di luar penugasan Anda.', 'warning'); return; }
     document.getElementById('editId').value = r.id;
     document.getElementById('fPasien').value = r.pasienId; loadKunjungan();
     document.getElementById('fKunjungan').value = r.kunjunganId || '';

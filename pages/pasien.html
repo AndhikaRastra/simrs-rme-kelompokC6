@@ -172,7 +172,7 @@
     const q   = document.getElementById('searchInput').value.toLowerCase();
     const gen = document.getElementById('filterGender').value;
     const bld = document.getElementById('filterBlood').value;
-    return DB.getPasien().filter(p => {
+    return DB.visiblePatients().filter(p => {
       const matchQ = !q || p.nama?.toLowerCase().includes(q) || p.noRM?.toLowerCase().includes(q) || p.nik?.toLowerCase().includes(q);
       const matchG = !gen || p.jenisKelamin === gen;
       const matchB = !bld || p.golonganDarah === bld;
@@ -303,11 +303,12 @@
   }
 
   function showDetail(id) {
+    if (!DB.canAccessPatient(id)) { showToast('Data pasien ini berada di luar poli atau penugasan Anda.', 'warning'); return; }
     const p = DB.findPasien(id);
     if (!p) return;
-    const kunjungan = DB.getKunjungan().filter(k => k.pasienId === id);
-    const diagnosis = DB.getDiagnosis().filter(d => d.pasienId === id);
-    const tindakan  = DB.getTindakan().filter(t => t.pasienId === id);
+    const kunjungan = DB.visibleVisits().filter(k => k.pasienId === id);
+    const diagnosis = DB.visibleRecords('diagnosis').filter(d => d.pasienId === id);
+    const tindakan  = DB.visibleRecords('tindakan').filter(t => t.pasienId === id);
     const color = avatarColor(p.nama);
 
     document.getElementById('detailBody').innerHTML = `

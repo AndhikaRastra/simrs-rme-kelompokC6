@@ -6,19 +6,8 @@ SIMRS RME adalah aplikasi web sederhana untuk memperagakan alur kerja rekam medi
 
 > **Baca sebelum mencoba:** aplikasi ini hanya untuk belajar dan demonstrasi. Semua data harus fiktif. Aplikasi belum aman atau layak dipakai untuk mengelola pasien sungguhan, membantu keputusan medis, atau menggantikan sistem rumah sakit.
 
-## Demo online terbaru
-
-Buka [SIMRS RME versi online](https://simrs-rme-kelompokc6.5049231069.workers.dev/). Masuk dengan akun demo di bagian **Akun untuk demo**, lalu masukkan kode sinkronisasi berikut agar data masuk ke penyimpanan bersama:
-
-```text
-02d51e55f2018fbb610d923e5f19f4aba5f42b21505b9d58ae48a326314263bf
-```
-
-Kode ini dipublikasikan untuk kebutuhan demonstrasi. Siapa pun dapat memakainya untuk membaca dan mengubah data demo bersama. Gunakan hanya data fiktif; jangan pernah memasukkan data pasien sungguhan.
-
 ## Daftar isi
 
-- [Demo online terbaru](#demo-online-terbaru)
 - [Fitur aplikasi](#fitur-aplikasi)
 - [Cara mencoba aplikasi](#cara-mencoba-aplikasi)
 - [Alur demo yang disarankan](#alur-demo-yang-disarankan)
@@ -91,50 +80,72 @@ Untuk memperlihatkan hubungan antar menu, ikuti urutan ini:
 | `dokter` | `dokter123` | Dokter |
 | `perawat` | `perawat123` | Perawat |
 
-Akun di atas hanya akun contoh untuk demo. Setelah mengisi username dan kata sandi akun `dokter`, pilih nama dokter sebelum masuk ke Dashboard. Administrator mengelola pasien dan kunjungan serta dapat memindahkan penugasan poli atau dokter. Dokter mengerjakan pemeriksaan dan diagnosis hanya untuk pasien/kunjungan yang ditugaskan kepadanya; catatan dan riwayat klinis dokter lain tidak ditampilkan. Perawat membantu registrasi, alur kunjungan, dan pencatatan pemeriksaan dasar sesuai perannya.
+Akun ini hanya akun contoh untuk demo. Peran ditentukan oleh akun. Setelah mengisi username dan kata sandi akun `dokter`, pilih nama dokter sebelum masuk. Tiap nama dokter dibatasi ke poli sesuai spesialisasinya; dokter hanya dapat melihat pasien, kunjungan, dan catatan dalam penugasannya sendiri. Dokter lain tidak dapat melihat riwayat klinis tersebut. Administrator mengelola identitas pasien, registrasi kunjungan, laporan, serta pemindahan poli dan dokter. Perawat demo bertugas di Poli Umum dan hanya dapat melihat kunjungan poli tersebut serta mencatat pemeriksaan dasar. Status pelayanan dapat diperbarui petugas yang menangani, sedangkan pengubahan poli atau dokter hanya untuk administrator.
 
-Pembagian akses ini disimulasikan melalui antarmuka aplikasi, belum ditegakkan sebagai otorisasi per pengguna di server. Karena itu sistem masih prototipe dan hanya boleh memakai data fiktif.
+Saat memakai server online, server memeriksa akun, membuat sesi bertanda tangan yang berlaku 8 jam, lalu membatasi data dan perubahan berdasarkan peran. Kode bersama di bawah ini hanya membuka akses ke demo; kode tersebut tidak memberi izin untuk melewati pembatasan role di API. Mode lokal tanpa kode sinkronisasi tetap hanya simulasi berbasis browser.
 
 ## Penyimpanan data
 
 ### Mode lokal
 
-Jika kolom **Kode sinkronisasi** dikosongkan saat login, data disimpan di penyimpanan browser (`localStorage`) pada perangkat itu. Sesi login disimpan per tab agar tiga tab dapat menampilkan akun demo yang berbeda. Data lokal tidak otomatis ikut berpindah ketika Anda membuka aplikasi di perangkat atau browser lain. Menghapus data situs/browser dapat menghapus data tersebut.
+Jika kolom **Kode sinkronisasi** dikosongkan saat login, data disimpan di penyimpanan browser (`localStorage`) pada perangkat itu. Sesi login disimpan per tab agar beberapa tab dapat menampilkan akun demo yang berbeda. Data lokal tidak otomatis ikut berpindah ke perangkat lain. Menghapus data situs/browser dapat menghapus data tersebut.
 
 ### Mode bersama dengan server
 
-Jika aplikasi dibuka dari server Node.js dan kode sinkronisasi yang benar dimasukkan, data demo dibagikan melalui server itu. Semua perangkat yang memakai server dan kode sama melihat kumpulan data yang sama. Perangkat lain mengambil perubahan secara berkala; muat ulang halaman bila perubahan belum terlihat.
+Jika aplikasi dibuka dari server Node.js atau alamat Worker online dan kode sinkronisasi dimasukkan saat login, data demo dibagikan melalui server dan database yang sama. Tiap perangkat menerima data yang diizinkan untuk role-nya. Perangkat lain mengambil perubahan secara berkala; perubahan baru dapat terlihat setelah halaman dimuat ulang.
 
 ## Mengaktifkan sinkronisasi antarperangkat
 
-### Menggunakan demo online
+Sinkronisasi lewat internet memerlukan server Node.js yang dapat dijangkau semua perangkat. **GitHub Pages dan Live Server tidak menjalankan server sinkronisasi.** Menaruh kode di GitHub saja belum membuat data tersinkron.
 
-1. Buka [SIMRS RME versi online](https://simrs-rme-kelompokc6.5049231069.workers.dev/) di setiap perangkat.
-2. Masuk dengan akun demo.
-3. Isi kode sinkronisasi publik yang tercantum pada bagian [Demo online terbaru](#demo-online-terbaru).
-4. Semua perangkat yang menggunakan alamat dan kode yang sama mengakses data bersama di Cloudflare D1. Perubahan tersimpan pada server dan akan muncul saat halaman menyegarkan datanya.
+### Menjalankan server di komputer sendiri
 
-### Cara hosting saat ini
+1. Pasang Node.js versi 20 atau lebih baru.
+2. Buka folder proyek melalui Terminal, lalu buat kode akses acak dengan panjang minimal 24 karakter. Contoh macOS/Linux:
 
-Aplikasi online berjalan pada **Cloudflare Workers**; data bersama disimpan di database **Cloudflare D1**. Worker aktif menggunakan alamat di atas dan binding database bernama `DB` yang terhubung ke `simrs-rme-data`. Secret `SIMRS_SYNC_TOKEN` berada di **Settings → Bindings → Runtime variables and secrets → Production**. Repositori deployment terhubung ke `Gilbertha069/simrs-rme-kelompokC6`, branch `main`; commit baru pada branch tersebut memulai deployment. Setelah mengubah secret atau konfigurasi Worker, tunggu deployment berstatus **Ready** sebelum mencoba kembali.
+   ```bash
+   openssl rand -hex 32
+   ```
 
-README ini bersifat publik dan kode demo di atas sengaja dibagikan. Siapa pun yang melihat kode dapat membaca serta mengubah data demo bersama. Jangan gunakan data pribadi atau kesehatan nyata. Jika kode perlu diganti, buat token baru, ganti secret `SIMRS_SYNC_TOKEN` pada Runtime Production, deploy Worker, lalu perbarui token pada README agar keduanya tetap sama.
+3. Buat juga rahasia pribadi untuk penandatanganan sesi. Rahasia ini harus dirahasiakan dan tidak boleh masuk README atau GitHub:
 
-### Menjalankan server lokal sendiri
+   ```bash
+   openssl rand -hex 32
+   ```
 
-Untuk demo lokal yang tidak menggunakan Worker online, pasang Node.js versi 20 atau lebih baru. Buka folder proyek di Terminal dan jalankan:
+4. Jalankan server dengan kedua nilai tersebut:
 
-```bash
-SIMRS_SYNC_TOKEN="buat-kode-acak-sendiri" npm start
-```
+   ```bash
+   SIMRS_SYNC_TOKEN="kode-demo" SIMRS_AUTH_SECRET="rahasia-pribadi-64-karakter" npm start
+   ```
 
-Buka `http://localhost:3000`. Perangkat lain hanya dapat terhubung jika server komputer dapat dijangkau dari perangkat tersebut; `localhost` hanya menunjuk ke komputer yang sedang digunakan. Mode ini menyimpan data pada server lokal dan terpisah dari data Worker online.
+5. Buka `http://localhost:3000` pada komputer yang menjalankan server. Masukkan kode demo dan login.
+6. Perangkat lain perlu membuka alamat server yang bisa dijangkau dari perangkat itu. `localhost` hanya menunjuk ke perangkat yang sedang dipakai, jadi alamat tersebut tidak dapat digunakan untuk mengakses server komputer dari internet.
 
-### Penyimpanan bersama dan batasan
+### Menyediakan akses lewat internet
 
-Data demo online tersimpan di D1 dan tetap ada setelah browser ditutup; tidak otomatis dihapus mingguan atau bulanan. Buat cadangan melalui menu **Laporan** sebelum menguji pemulihan atau menghapus data. Jika dua perangkat menyimpan perubahan bersamaan pada versi yang sama, salah satu perubahan mungkin ditolak; segarkan halaman lalu ulangi perubahan yang belum tersimpan.
+Untuk hosting gratis, proyek ini memakai **Cloudflare Workers** untuk web dan **D1** untuk data bersama. `worker.js` melayani aset statis dan meneruskan `/api/state` ke handler di `functions/api/state.js`. Berkas `wrangler.jsonc` mengatur Worker dan proses pembuatan aset. Server Node.js lokal di `server.mjs` tetap tersedia untuk demo di komputer sendiri.
 
-Token sinkronisasi adalah satu kunci bersama, bukan akun individu. Server saat ini tidak mengautentikasi identitas dan kewenangan administrator, dokter, atau perawat. Pembatasan tampilan berdasarkan peran/dokter di aplikasi dapat dilewati oleh pengguna teknis, sehingga belum cukup untuk melindungi data pasien sungguhan.
+1. Buka demo online: [SIMRS RME Kelompok C6](https://simrs-rme-kelompokc6.5049231069.workers.dev/). Untuk memperbarui hosting, Worker **simrs-rme-kelompokc6** perlu terhubung ke repositori `Gilbertha069/simrs-rme-kelompokC6` pada branch `main`. Build command boleh dikosongkan; `wrangler.jsonc` menjalankan `node build-pages.mjs` sebelum deploy. Deploy command `npx wrangler deploy`.
+2. Buat database D1 bernama `simrs-rme-data`. Buka Console database dan jalankan isi `migrations/0001_shared_state.sql` satu kali.
+3. Pada Worker, buka **Settings → Bindings → Add → D1 database**. Isi variable name `DB`, lalu pilih database `simrs-rme-data`. Simpan perubahan.
+4. Di **Settings → Variables and Secrets → Runtime → Production**, isi dua secret berikut. Pilih jenis **Secret** untuk keduanya:
+
+   - `SIMRS_SYNC_TOKEN`: kode demo publik. Nilainya harus sama persis dengan yang dimasukkan saat login:
+
+   ```text
+   SIMRS-C6-DEMO-SINKRON-2026-KUNCI
+   ```
+
+   - `SIMRS_AUTH_SECRET`: rahasia pribadi acak minimal 32 karakter. Buat dengan `openssl rand -hex 32`. Jangan bagikan dan jangan masukkan ke README atau GitHub.
+
+   Kode demo publik sengaja dicantumkan agar dosen dan kelompok dapat mencoba. Siapa pun yang membaca README dapat masuk ke akun demo, jadi gunakan data fiktif saja.
+5. Simpan perubahan secret. Jalankan deployment terbaru dari branch `main` agar fungsi login dan otorisasi baru aktif. Bila mengubah secret Runtime setelah deployment, redeploy versi Worker dari halaman **Deployments**.
+6. Dosen dan anggota kelompok membuka alamat Worker di atas, memilih akun/peran, lalu memasukkan kode demo publik. Akun dokter meminta pemilihan dokter setelah kredensial diperiksa.
+
+Cloudflare Free menyediakan kuota untuk Worker dan D1; batas dapat berubah, jadi lihat [batas D1](https://developers.cloudflare.com/d1/platform/limits/) dan [harga Worker](https://developers.cloudflare.com/workers/platform/pricing/). Jika kuota habis, sinkronisasi dapat berhenti sementara.
+
+API online menerapkan aturan role di server: administrator mengelola identitas pasien dan penugasan kunjungan/poli, dokter hanya menerima pasien serta catatan pada kunjungan yang ditugaskan kepadanya, dan perawat demo hanya menerima kunjungan Poli Umum serta dapat mencatat pemeriksaan. Server membatasi perubahan dokter/perawat dan menolak pemindahan poli/dokter dari akun non-admin. Namun semua akun demo dan kodenya memang dipublikasikan di README, sehingga siapa pun dapat berpura-pura menjadi salah satu akun demo. Ini **bukan perlindungan privasi untuk data klinis sungguhan**. Gunakan data fiktif saja.
 
 ## Cadangkan dan pulihkan data
 
@@ -148,17 +159,19 @@ Pemulihan mengganti data sesuai isi cadangan. Buat cadangan terbaru sebelum memu
 
 ## Teknologi dan susunan berkas
 
-Aplikasi antarmuka dibuat menggunakan **HTML, CSS, dan JavaScript** tanpa framework. Mode lokal menyimpan data pada `localStorage` browser. Server lokal memakai **Node.js**; hosting gratis memakai **Cloudflare Workers**, API pada `functions/api/state.js`, dan **D1** untuk sinkronisasi lintas perangkat.
+Aplikasi antarmuka dibuat menggunakan **HTML, CSS, dan JavaScript** tanpa framework. Mode lokal menyimpan data pada `localStorage` browser. Demo lokal menggunakan **Node.js** dan berkas JSON; hosting gratis memakai **Cloudflare Workers**, **Workers Static Assets**, dan **D1** untuk sinkronisasi lintas perangkat.
 
 ```text
 .
 ├── index.html              # Halaman login
 ├── server.mjs              # Server lokal dan API sinkronisasi JSON
-├── worker.js               # Worker untuk aset web dan API
-├── functions/api/state.js  # API sinkronisasi dan penyimpanan D1
+├── worker.js               # Entry point Cloudflare Worker
+├── wrangler.jsonc           # Konfigurasi Worker, aset, dan proses build
+├── functions/api/auth.js   # Login demo dan penerbitan sesi bertanda tangan
+├── functions/api/access.js # Pemeriksaan sesi dan izin role di server
+├── functions/api/state.js  # Sinkronisasi D1 dengan filter dan aturan perubahan role
 ├── migrations/             # SQL untuk membuat tabel D1
-├── build-pages.mjs         # Menyiapkan berkas statis
-├── wrangler.jsonc          # Konfigurasi Cloudflare Worker
+├── build-pages.mjs         # Menyiapkan berkas statis untuk Pages
 ├── package.json            # Perintah dan kebutuhan Node.js
 ├── README.md               # Panduan proyek ini
 ├── assets/
@@ -184,9 +197,9 @@ Aplikasi antarmuka dibuat menggunakan **HTML, CSS, dan JavaScript** tanpa framew
 
 - Ini prototipe akademik, bukan aplikasi rumah sakit siap pakai. Jangan gunakan untuk pelayanan pasien atau keputusan klinis.
 - **Jangan masukkan data pribadi atau kesehatan orang sungguhan.** Gunakan nama, nomor rekam medis, diagnosis, alergi, dan resep fiktif.
-- Login dan peran hanya simulasi. Username dan kata sandi dapat dilihat di kode aplikasi.
-- Kode sinkronisasi hanya kunci sederhana yang dipakai bersama. Tidak ada akun terpisah untuk tiap pengguna, pencatatan audit, atau pengaturan hak akses yang layak untuk data klinis.
-- Sinkronisasi demo online menyimpan data di D1 melalui Cloudflare Worker. Gunakan hanya untuk data fiktif.
+- Username, kata sandi, dan kode demo dibagikan untuk keperluan demonstrasi; jangan menganggapnya identitas nyata atau akun pribadi.
+- Server online menegakkan batas data dan perubahan per role, tetapi akun demo bersifat publik dan tidak menyediakan audit pengguna yang dapat dipercaya.
+- Sinkronisasi demo online menyimpan data di D1 melalui API Cloudflare Worker. Gunakan hanya untuk data fiktif.
 - Peringatan alergi dan saran kode diagnosis tidak memeriksa interaksi obat, dosis, reaksi silang, ketepatan diagnosis, atau kelayakan tindakan.
 
 ## Anggota kelompok

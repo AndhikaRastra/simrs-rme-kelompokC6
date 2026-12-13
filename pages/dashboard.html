@@ -464,8 +464,8 @@
 <script>
   const user = DB.currentUser();
   document.getElementById('welcomeMsg').textContent = `Selamat datang, ${user.name || 'Pengguna'}`;
-  document.getElementById('welcomeDesc').textContent = `Ringkasan layanan SIMRS-RME · ${user.role || 'Petugas'}`;
-  document.getElementById('welcomeRole').textContent = user.role || '-';
+  document.getElementById('welcomeDesc').textContent = `Ringkasan layanan SIMRS-RME · ${user.role || 'Petugas'}${user.poli ? ' · ' + user.poli : ''}`;
+  document.getElementById('welcomeRole').textContent = user.poli || user.role || '-';
   document.getElementById('dateNow').textContent = new Date().toLocaleDateString('id-ID', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
 
   const stats = DB.stats();
@@ -498,7 +498,7 @@
     'linear-gradient(90deg, #DB2777, #F472B6)',
   ];
   const poli = {};
-  DB.getKunjungan().forEach(k => { poli[k.poli] = (poli[k.poli] || 0) + 1; });
+  DB.visibleVisits().forEach(k => { poli[k.poli] = (poli[k.poli] || 0) + 1; });
   const poliEntries = Object.entries(poli).sort((a, b) => b[1] - a[1]);
   const maxV = Math.max(...Object.values(poli), 1);
   document.getElementById('poliChart').innerHTML = poliEntries.map(([p, v], i) => `
@@ -513,7 +513,7 @@
     </div>
   `).join('') || emptyStateHtml('chart', 'Belum ada data kunjungan', 'Grafik distribusi poli akan muncul setelah ada kunjungan terdaftar.');
 
-  const allKunjungan = DB.getKunjungan().slice().sort((a,b) => parseLocalDate(b.tanggal || b.createdAt) - parseLocalDate(a.tanggal || a.createdAt)).slice(0,6);
+  const allKunjungan = DB.visibleVisits().slice().sort((a,b) => parseLocalDate(b.tanggal || b.createdAt) - parseLocalDate(a.tanggal || a.createdAt)).slice(0,6);
   document.getElementById('recentActivity').innerHTML = allKunjungan.map(k => {
     const p = DB.findPasien(k.pasienId);
     const color = k.status === 'Selesai' ? 'var(--success)' : k.status === 'Dalam Pemeriksaan' ? 'var(--warning)' : 'var(--primary)';
@@ -528,7 +528,7 @@
   }).join('') || emptyStateHtml('history', 'Belum ada aktivitas', 'Aktivitas kunjungan dan pemeriksaan terbaru akan tampil di sini.');
 
   const today = localDateISO();
-  const todayK = DB.getKunjungan().filter(k => k.tanggal === today);
+  const todayK = DB.visibleVisits().filter(k => k.tanggal === today);
   const tbody = document.getElementById('todayKunjungan');
   if (todayK.length === 0) {
     tbody.innerHTML = `<tr><td colspan="5">${emptyStateHtml('clipboard', 'Belum ada kunjungan hari ini', 'Registrasikan kunjungan pasien untuk memantau antrian hari ini.')}</td></tr>`;

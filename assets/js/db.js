@@ -5,7 +5,7 @@
 
 const DB = {
   PREFIX: 'simrs_',
-  // Migration marker belongs to this browser and must not sync between devices.
+  // Device-local migration marker; it must never be copied from shared state.
   SYNC_KEYS: ['pasien','kunjungan','pemeriksaan','diagnosis','tindakan','resep','resume'],
   ROLE_RULES: {
     Admin: {
@@ -21,6 +21,19 @@ const DB = {
       write: ['kunjungan','pemeriksaan'],
     },
   },
+  DOCTOR_POLI: {
+    'dr. Andi Wijaya, Sp.PD':'Poli Penyakit Dalam',
+    'dr. Budi Hartono, Sp.JP':'Poli Jantung',
+    'dr. Citra Dewi, Sp.A':'Poli Anak',
+    'dr. Dani Kusuma, Sp.B':'Poli Bedah',
+    'dr. Eka Putri, Sp.OG':'Poli Kandungan',
+    'dr. Fajar Nugroho, Sp.S':'Poli Saraf',
+    'dr. Gita Lestari, Sp.THT':'Poli THT',
+    'dr. Hendra Putra, Sp.M':'Poli Mata',
+    'dr. Intan Permata, Sp.PD':'Poli Penyakit Dalam',
+    'dr. Joko Santoso, Sp.An':'Poli Anestesi',
+  },
+  NURSE_POLI: 'Poli Umum',
   syncRevision: 0,
   syncTimer: null,
   syncBusy: false,
@@ -39,6 +52,23 @@ const DB = {
     catch { return {}; }
   },
 
+  sessionToken() { return sessionStorage.getItem('simrs_session_token') || ''; },
+
+  async authenticateOnline(username, password, syncCode, doctorName = '') {
+    const response = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, syncCode, doctorName }),
+      cache: 'no-store',
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Server membalas ${response.status}.`);
+    localStorage.setItem('simrs_sync_token', syncCode);
+    sessionStorage.setItem('simrs_session_token', result.token);
+    sessionStorage.setItem('simrs_user', JSON.stringify({ ...result.user, loginAt: new Date().toISOString() }));
+    return result.user;
+  },
+
   canAccessPage(filename) {
     const user = this.currentUser();
     return Boolean(this.ROLE_RULES[user.role]?.pages.includes(filename));
@@ -49,21 +79,83 @@ const DB = {
     return Boolean(this.ROLE_RULES[user.role]?.write.includes(key));
   },
 
+  currentPoli() {
+    const user = this.currentUser();
+    return user.role === 'Dokter' ? (user.poli || this.DOCTOR_POLI[user.name] || '')
+      : user.role === 'Perawat' ? (user.poli || this.NURSE_POLI) : '';
+  },
+
+  canAccessVisit(visit) {
+    const user = this.currentUser();
+    if (!visit) return false;
+    if (user.role === 'Admin') return true;
+    if (user.role === 'Dokter') return visit.dokter === user.name && visit.poli === this.currentPoli();
+    if (user.role === 'Perawat') return visit.poli === this.currentPoli();
+    return false;
+  },
+
+  canAccessPatient(patientId) {
+    const user = this.currentUser();
+    if (user.role === 'Admin') return true;
+    return this.getKunjungan().some(visit => visit.pasienId === patientId && this.canAccessVisit(visit));
+  },
+
+  visiblePatients() {
+    return this.getPasien().filter(patient => this.canAccessPatient(patient.id));
+  },
+
+  visibleVisits() {
+    return this.getKunjungan().filter(visit => this.canAccessVisit(visit));
+  },
+
+  canAccessClinicalRecord(record, key) {
+    const user = this.currentUser();
+    if (user.role === 'Admin') return true;
+    if (user.role === 'Dokter') {
+      const visit = record?.kunjunganId ? this.findKunjungan(record.kunjunganId) : null;
+      const recordDoctor = record?.assignedDoctorAtEntry || record?.dokter || '';
+      return Boolean(visit && this.canAccessVisit(visit) && recordDoctor === user.name);
+    }
+    if (user.role === 'Perawat' && key === 'pemeriksaan') {
+      return Boolean(record?.kunjunganId && this.canAccessVisit(this.findKunjungan(record.kunjunganId)));
+    }
+    return false;
+  },
+
+  stampClinicalRecord(record) {
+    const user = this.currentUser();
+    const visit = this.findKunjungan(record.kunjunganId);
+    return {
+      ...record,
+      dokter: user.role === 'Dokter' ? user.name : (record.dokter || visit?.dokter || ''),
+      recordedBy: user.name || '',
+      assignedDoctorAtEntry: visit?.dokter || '',
+    };
+  },
+
+  visibleRecords(key) {
+    const getter = { pemeriksaan:'getPemeriksaan', diagnosis:'getDiagnosis', tindakan:'getTindakan', resep:'getResep', resume:'getResume' }[key];
+    if (!getter) return [];
+    return this[getter]().filter(record => this.canAccessClinicalRecord(record, key));
+  },
+
   isCurrentDoctorVisit(kunjunganId) {
     const user = this.currentUser();
     if (user.role !== 'Dokter') return false;
-    return this.findKunjungan(kunjunganId)?.dokter === user.name;
+    const visit = this.findKunjungan(kunjunganId);
+    return this.canAccessVisit(visit);
   },
 
   canManageClinicalRecord(record, key) {
     const user = this.currentUser();
-    if (user.role === 'Dokter') return Boolean(record?.kunjunganId && this.isCurrentDoctorVisit(record.kunjunganId));
-    return this.canWrite(key);
+    if (user.role === 'Dokter') return Boolean(this.canWrite(key) && this.canAccessClinicalRecord(record, key));
+    return Boolean(this.canWrite(key) && user.role === 'Perawat' && key === 'pemeriksaan' && this.canAccessClinicalRecord(record, key));
   },
 
   canReplaceClinicalRecords(current, next, key) {
     const user = this.currentUser();
-    if (user.role !== 'Dokter') return this.canWrite(key);
+    if (user.role === 'Admin') return true;
+    if (user.role !== 'Dokter' && user.role !== 'Perawat') return false;
     const oldById = new Map(current.map(record => [record.id, record]));
     const newById = new Map(next.map(record => [record.id, record]));
     for (const oldRecord of current) {
@@ -73,7 +165,7 @@ const DB = {
     for (const newRecord of next) {
       const oldRecord = oldById.get(newRecord.id);
       const changed = !oldRecord || JSON.stringify(oldRecord) !== JSON.stringify(newRecord);
-      if (changed && !this.isCurrentDoctorVisit(newRecord.kunjunganId)) return false;
+      if (changed && !this.canAccessClinicalRecord(newRecord, key)) return false;
     }
     return true;
   },
@@ -91,8 +183,8 @@ const DB = {
   syncToken() { return localStorage.getItem('simrs_sync_token') || ''; },
 
   async syncRequest(method = 'GET', body = null) {
-    const token = this.syncToken();
-    if (!token) throw new Error('Kode sinkronisasi belum diisi.');
+    const token = this.sessionToken();
+    if (!token) throw new Error('Sesi online tidak tersedia. Silakan masuk kembali.');
     const response = await fetch('/api/state', {
       method,
       headers: { 'Authorization': `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -116,22 +208,18 @@ const DB = {
   applyRemoteState(state) {
     const before = JSON.stringify(this.stateSnapshot());
     this.SYNC_KEYS.forEach(key => {
-        if (Object.prototype.hasOwnProperty.call(state || {}, key)) {
-          localStorage.setItem(this.PREFIX + key, JSON.stringify(state[key]));
-        } else {
-          localStorage.removeItem(this.PREFIX + key);
-        }
-      });
+      if (Object.prototype.hasOwnProperty.call(state || {}, key)) {
+        localStorage.setItem(this.PREFIX + key, JSON.stringify(state[key]));
+      } else {
+        localStorage.removeItem(this.PREFIX + key);
+      }
+    });
     this.syncDirty = false;
     return before !== JSON.stringify(this.stateSnapshot());
   },
 
-  async connectSync(token = this.syncToken(), { reloadOnChange = false } = {}) {
-    if (token) {
-      if (token !== this.syncToken()) this.syncRevision = 0;
-      localStorage.setItem('simrs_sync_token', token);
-    }
-    if (!this.syncToken()) return { connected: false };
+  async connectSync({ reloadOnChange = false } = {}) {
+    if (!this.sessionToken()) return { connected: false };
     try {
       const remote = await this.syncRequest();
       this.syncRevision = Number(remote.revision) || 0;
@@ -152,13 +240,13 @@ const DB = {
   },
 
   scheduleSync() {
-    if (!this.syncToken()) return;
+    if (!this.sessionToken()) return;
     clearTimeout(this.syncTimer);
     this.syncTimer = setTimeout(() => this.pushSync(), 500);
   },
 
   async pushSync() {
-    if (!this.syncToken() || this.syncBusy) return;
+    if (!this.sessionToken() || this.syncBusy) return;
     this.syncBusy = true;
     try {
       const result = await this.syncRequest('PUT', {
@@ -177,14 +265,16 @@ const DB = {
   },
 
   async pullSync() {
-    if (!this.syncToken() || this.syncBusy || this.syncDirty) return;
+    if (!this.sessionToken() || this.syncBusy || this.syncDirty) return;
     this.syncBusy = true;
     try {
       const remote = await this.syncRequest();
       if ((Number(remote.revision) || 0) > this.syncRevision) {
         this.syncRevision = Number(remote.revision);
         const changed = this.applyRemoteState(remote.state || {});
-        if (changed && !window.location.pathname.endsWith('index.html')) if (typeof showToast === 'function') showToast('Data baru dari perangkat lain diterima. Muat ulang halaman untuk melihatnya.', 'success');
+        if (changed && !window.location.pathname.endsWith('index.html')) {
+          if (typeof showToast === 'function') showToast('Data baru dari perangkat lain diterima. Muat ulang halaman untuk melihatnya.', 'success');
+        }
       }
     } catch (error) {
       this.showSyncError(error);
@@ -239,9 +329,30 @@ const DB = {
 
   // ── Kunjungan ────────────────────────────────────────────
   getKunjungan()     { return this.get('kunjungan') || []; },
-  setKunjungan(arr)  { this.set('kunjungan', arr); },
+  setKunjungan(arr)  {
+    const current = this.getKunjungan();
+    const user = this.currentUser();
+    if (user.role !== 'Admin') {
+      const oldById = new Map(current.map(visit => [visit.id, visit]));
+      const nextById = new Map(arr.map(visit => [visit.id, visit]));
+      if (current.length !== arr.length || arr.some(visit => !oldById.has(visit.id))) return false;
+      for (const oldVisit of current) {
+        const nextVisit = nextById.get(oldVisit.id);
+        if (!this.canAccessVisit(oldVisit)) {
+          if (JSON.stringify(nextVisit) !== JSON.stringify(oldVisit)) return false;
+          continue;
+        }
+        const oldIdentity = { ...oldVisit }; const nextIdentity = { ...nextVisit };
+        delete oldIdentity.status; delete nextIdentity.status;
+        if (JSON.stringify(oldIdentity) !== JSON.stringify(nextIdentity)) return false;
+      }
+    }
+    this.set('kunjungan', arr);
+    return true;
+  },
 
   addKunjungan(k) {
+    if (this.currentUser().role !== 'Admin') return false;
     const arr = this.getKunjungan();
     k.id = this.genId('K');
     k.createdAt = new Date().toISOString();
@@ -252,11 +363,19 @@ const DB = {
   },
 
   updateKunjungan(id, data) {
+    const current = this.findKunjungan(id);
+    const user = this.currentUser();
+    if (!current) return false;
+    if (user.role !== 'Admin') {
+      if (!this.canAccessVisit(current) || Object.keys(data).some(key => key !== 'status')) return false;
+      if (!['Menunggu','Dalam Pemeriksaan','Selesai'].includes(data.status)) return false;
+    }
     const arr = this.getKunjungan().map(k => k.id === id ? { ...k, ...data } : k);
-    this.setKunjungan(arr);
+    return this.setKunjungan(arr);
   },
 
   deleteKunjungan(id) {
+    if (this.currentUser().role !== 'Admin') return false;
     const hasLinkedClinicalRecord = [
       ...this.getPemeriksaan(), ...this.getDiagnosis(), ...this.getTindakan(), ...this.getResep(), ...this.getResume()
     ].some(record => record.kunjunganId === id);
@@ -277,9 +396,10 @@ const DB = {
   },
 
   addPemeriksaan(x) {
-    const user = this.currentUser();
-    if (!this.canWrite('pemeriksaan') || (user.role === 'Dokter' && !this.isCurrentDoctorVisit(x.kunjunganId))) return false;
+    const visit = this.findKunjungan(x.kunjunganId);
+    if (!this.canWrite('pemeriksaan') || !this.canAccessVisit(visit)) return false;
     const arr = this.getPemeriksaan();
+    x = this.stampClinicalRecord(x);
     x.id = this.genId('PE');
     x.createdAt = new Date().toISOString();
     arr.push(x);
@@ -288,9 +408,8 @@ const DB = {
 
   updatePemeriksaan(id, data) {
     const current = this.getPemeriksaan().find(x => x.id === id);
-    const user = this.currentUser();
-    if (!current || !this.canManageClinicalRecord(current, 'pemeriksaan') ||
-        (user.role === 'Dokter' && !this.isCurrentDoctorVisit(data.kunjunganId || current.kunjunganId))) return false;
+    const next = { ...current, ...data, assignedDoctorAtEntry: current?.assignedDoctorAtEntry, recordedBy: current?.recordedBy };
+    if (!current || !this.canManageClinicalRecord(current, 'pemeriksaan') || !this.canAccessClinicalRecord(next, 'pemeriksaan')) return false;
     const arr = this.getPemeriksaan().map(x => x.id === id ? { ...x, ...data } : x);
     return this.setPemeriksaan(arr);
   },
@@ -312,8 +431,9 @@ const DB = {
 
   addDiagnosis(d) {
     const user = this.currentUser();
-    if (!this.canWrite('diagnosis') || (user.role === 'Dokter' && !this.isCurrentDoctorVisit(d.kunjunganId))) return false;
+    if (!this.canWrite('diagnosis') || !this.canAccessVisit(this.findKunjungan(d.kunjunganId))) return false;
     const arr = this.getDiagnosis();
+    d = this.stampClinicalRecord(d);
     d.id = this.genId('D');
     d.createdAt = new Date().toISOString();
     arr.push(d);
@@ -322,9 +442,8 @@ const DB = {
 
   updateDiagnosis(id, data) {
     const current = this.getDiagnosis().find(d => d.id === id);
-    const user = this.currentUser();
-    if (!current || !this.canManageClinicalRecord(current, 'diagnosis') ||
-        (user.role === 'Dokter' && !this.isCurrentDoctorVisit(data.kunjunganId || current.kunjunganId))) return false;
+    const next = { ...current, ...data, assignedDoctorAtEntry: current?.assignedDoctorAtEntry, recordedBy: current?.recordedBy };
+    if (!current || !this.canManageClinicalRecord(current, 'diagnosis') || !this.canAccessClinicalRecord(next, 'diagnosis')) return false;
     const arr = this.getDiagnosis().map(d => d.id === id ? { ...d, ...data } : d);
     return this.setDiagnosis(arr);
   },
@@ -337,10 +456,12 @@ const DB = {
 
   // ── Tindakan ─────────────────────────────────────────────
   getTindakan()     { return this.get('tindakan') || []; },
-  setTindakan(arr)  { this.set('tindakan', arr); },
+  setTindakan(arr)  { if (this.canReplaceClinicalRecords(this.getTindakan(), arr, 'tindakan')) this.set('tindakan', arr); },
 
   addTindakan(t) {
+    if (!this.canWrite('tindakan') || !this.canAccessVisit(this.findKunjungan(t.kunjunganId))) return false;
     const arr = this.getTindakan();
+    t = this.stampClinicalRecord(t);
     t.id = this.genId('T');
     t.createdAt = new Date().toISOString();
     arr.push(t);
@@ -349,20 +470,29 @@ const DB = {
   },
 
   updateTindakan(id, data) {
+    const current = this.getTindakan().find(t => t.id === id);
+    const next = { ...current, ...data, assignedDoctorAtEntry: current?.assignedDoctorAtEntry, recordedBy: current?.recordedBy };
+    if (!current || !this.canManageClinicalRecord(current, 'tindakan') || !this.canAccessClinicalRecord(next, 'tindakan')) return false;
     const arr = this.getTindakan().map(t => t.id === id ? { ...t, ...data } : t);
     this.setTindakan(arr);
+    return true;
   },
 
   deleteTindakan(id) {
+    const current = this.getTindakan().find(t => t.id === id);
+    if (!current || !this.canManageClinicalRecord(current, 'tindakan')) return false;
     this.setTindakan(this.getTindakan().filter(t => t.id !== id));
+    return true;
   },
 
   // ── Resep Obat ───────────────────────────────────────────
   getResep()     { return this.get('resep') || []; },
-  setResep(arr)  { this.set('resep', arr); },
+  setResep(arr)  { if (this.canReplaceClinicalRecords(this.getResep(), arr, 'resep')) this.set('resep', arr); },
 
   addResep(r) {
+    if (!this.canWrite('resep') || !this.canAccessVisit(this.findKunjungan(r.kunjunganId))) return false;
     const arr = this.getResep();
+    r = this.stampClinicalRecord(r);
     r.id = this.genId('RX');
     r.createdAt = new Date().toISOString();
     arr.push(r);
@@ -371,20 +501,29 @@ const DB = {
   },
 
   updateResep(id, data) {
+    const current = this.getResep().find(r => r.id === id);
+    const next = { ...current, ...data, assignedDoctorAtEntry: current?.assignedDoctorAtEntry, recordedBy: current?.recordedBy };
+    if (!current || !this.canManageClinicalRecord(current, 'resep') || !this.canAccessClinicalRecord(next, 'resep')) return false;
     const arr = this.getResep().map(r => r.id === id ? { ...r, ...data } : r);
     this.setResep(arr);
+    return true;
   },
 
   deleteResep(id) {
+    const current = this.getResep().find(r => r.id === id);
+    if (!current || !this.canManageClinicalRecord(current, 'resep')) return false;
     this.setResep(this.getResep().filter(r => r.id !== id));
+    return true;
   },
 
   // ── Resume Medis ─────────────────────────────────────────
   getResume()     { return this.get('resume') || []; },
-  setResume(arr)  { this.set('resume', arr); },
+  setResume(arr)  { if (this.canReplaceClinicalRecords(this.getResume(), arr, 'resume')) this.set('resume', arr); },
 
   addResume(r) {
+    if (!this.canWrite('resume') || !this.canAccessVisit(this.findKunjungan(r.kunjunganId))) return false;
     const arr = this.getResume();
+    r = this.stampClinicalRecord(r);
     r.id = this.genId('R');
     r.createdAt = new Date().toISOString();
     arr.push(r);
@@ -393,12 +532,19 @@ const DB = {
   },
 
   updateResume(id, data) {
+    const current = this.getResume().find(r => r.id === id);
+    const next = { ...current, ...data, assignedDoctorAtEntry: current?.assignedDoctorAtEntry, recordedBy: current?.recordedBy };
+    if (!current || !this.canManageClinicalRecord(current, 'resume') || !this.canAccessClinicalRecord(next, 'resume')) return false;
     const arr = this.getResume().map(r => r.id === id ? { ...r, ...data } : r);
     this.setResume(arr);
+    return true;
   },
 
   deleteResume(id) {
+    const current = this.getResume().find(r => r.id === id);
+    if (!current || !this.canManageClinicalRecord(current, 'resume')) return false;
     this.setResume(this.getResume().filter(r => r.id !== id));
+    return true;
   },
 
   // ── Helpers ──────────────────────────────────────────────
@@ -460,9 +606,9 @@ const DB = {
   },
 
   clearLegacySeed() {
-    // Hapus sisa data dummy versi sebelumnya sekali saja di browser.
+    // Hapus sisa data dummy versi sebelumnya sekali saja di browser
     if (!this.get('seeded')) return;
-    // Jangan jalankan pembersihan data demo pada sesi dokter atau perawat.
+    // Clinical roles cannot run the one-time local cleanup; leave it for admin.
     if (sessionStorage.getItem('simrs_user') && this.currentUser().role !== 'Admin') return;
     this.clearAllData();
   },
@@ -470,22 +616,26 @@ const DB = {
   // ── Stats ────────────────────────────────────────────────
   stats() {
     const today = localDateISO();
+    const visits = this.visibleVisits();
+    const patients = this.visiblePatients();
+    const resumes = this.visibleRecords('resume');
+    const prescriptions = this.visibleRecords('resep');
     return {
-      totalPasien: this.getPasien().length,
-      kunjunganHariIni: this.getKunjungan().filter(k => k.tanggal === today).length,
-      kunjunganBulanIni: this.getKunjungan().filter(k => k.tanggal.startsWith(today.substring(0,7))).length,
-      resumeDibuat: this.getResume().length,
-      totalResep: this.getResep().length,
-      menunggu: this.getKunjungan().filter(k => k.status === 'Menunggu').length,
-      dalamPemeriksaan: this.getKunjungan().filter(k => k.status === 'Dalam Pemeriksaan').length,
+      totalPasien: patients.length,
+      kunjunganHariIni: visits.filter(k => k.tanggal === today).length,
+      kunjunganBulanIni: visits.filter(k => k.tanggal.startsWith(today.substring(0,7))).length,
+      resumeDibuat: resumes.length,
+      totalResep: prescriptions.length,
+      menunggu: visits.filter(k => k.status === 'Menunggu').length,
+      dalamPemeriksaan: visits.filter(k => k.status === 'Dalam Pemeriksaan').length,
     };
   },
 };
 
 // Koneksi lintas perangkat aktif bila aplikasi dibuka dari server SIMRS dan token
 // sinkronisasi sudah dimasukkan pada halaman login.
-if (DB.syncToken()) {
-  DB.connectSync(DB.syncToken(), { reloadOnChange: true }).then(() => {
+if (DB.sessionToken()) {
+  DB.connectSync({ reloadOnChange: true }).then(() => {
     setInterval(() => DB.pullSync(), 8000);
   }).catch(() => {});
 }

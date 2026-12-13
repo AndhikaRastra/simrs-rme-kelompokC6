@@ -184,7 +184,7 @@
   function populatePasien() {
     const sel = document.getElementById('fPasien');
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
-      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+      DB.visiblePatients().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
   }
 
   function onPasienChange() {
@@ -192,7 +192,7 @@
   const kSel = document.getElementById('fKunjungan');
 
   kSel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-    DB.getKunjungan()
+    DB.visibleVisits()
       .filter(k => k.pasienId === pid)
       .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`)
       .join('');
@@ -209,16 +209,16 @@ function onKunjunganChange() {
   const pid = document.getElementById('fPasien').value;
   const kid = document.getElementById('fKunjungan').value;
 
-  const diagnoses = DB.getDiagnosis().filter(
+  const diagnoses = DB.visibleRecords('diagnosis').filter(
     d => d.pasienId === pid && d.kunjunganId === kid
   );
-  const tindakans = DB.getTindakan().filter(
+  const tindakans = DB.visibleRecords('tindakan').filter(
     t => t.pasienId === pid && t.kunjunganId === kid
   );
-  const reseps = DB.getResep().filter(
+  const reseps = DB.visibleRecords('resep').filter(
     r => r.pasienId === pid && r.kunjunganId === kid
   );
-  const pemeriksaans = DB.getPemeriksaan().filter(
+  const pemeriksaans = DB.visibleRecords('pemeriksaan').filter(
     p => p.pasienId === pid && p.kunjunganId === kid
   );
 
@@ -238,7 +238,7 @@ function onKunjunganChange() {
 
   function getFiltered() {
     const q = document.getElementById('searchInput').value.toLowerCase();
-    return DB.getResume().filter(r => {
+    return DB.visibleRecords('resume').filter(r => {
       const p = DB.findPasien(r.pasienId);
       return !q || p?.nama?.toLowerCase().includes(q) || p?.noRM?.toLowerCase().includes(q);
     }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -287,6 +287,7 @@ function onKunjunganChange() {
 
   function viewResume(id) {
     const r = DB.getResume().find(x => x.id === id);
+    if (!r || !DB.canAccessClinicalRecord(r, 'resume')) { showToast('Resume ini berada di luar penugasan Anda.', 'warning'); return; }
     const p = DB.findPasien(r.pasienId);
     const color = avatarColor(p?.nama||'?');
     document.getElementById('viewBody').innerHTML = `
@@ -391,7 +392,7 @@ function onKunjunganChange() {
   function editResume(id) {
     populatePasien();
     const r = DB.getResume().find(x => x.id === id);
-    if (!r) return;
+    if (!r || !DB.canManageClinicalRecord(r, 'resume')) { showToast('Resume ini berada di luar penugasan Anda.', 'warning'); return; }
     document.getElementById('editId').value = r.id;
     document.getElementById('fPasien').value = r.pasienId; onPasienChange();
     document.getElementById('fKunjungan').value = r.kunjunganId;

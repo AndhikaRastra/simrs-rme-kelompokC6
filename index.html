@@ -606,24 +606,55 @@
   const USERS = {
     admin:   { password:'admin123',   name:'Admin Sistem',  role:'Admin' },
     dokter:  { password:'dokter123',  name:'dr. Andi Wijaya, Sp.PD', role:'Dokter' },
-    perawat: { password:'perawat123', name:'Ns. Sari D.',   role:'Perawat' },
+    perawat: { password:'perawat123', name:'Ns. Sari D.',   role:'Perawat', poli:DB.NURSE_POLI },
   };
   document.getElementById('syncToken').value = DB.syncToken();
 
-  function continueAsDoctor() {
-    const user = USERS.dokter;
-    sessionStorage.setItem('simrs_user', JSON.stringify({
-      username: 'dokter', name: document.getElementById('doctorChooser').value,
-      role: user.role, loginAt: new Date().toISOString()
-    }));
-    localStorage.removeItem('simrs_user');
-    window.location.href = 'pages/dashboard.html';
+  let pendingDoctorLogin = null;
+
+  function showLoginError(message) {
+    const error = document.getElementById('loginError');
+    error.style.display = 'flex';
+    error.textContent = message;
+  }
+
+  async function finishLogin(username, user, password, syncCode, doctorName = '') {
+    try {
+      if (syncCode) {
+        await DB.authenticateOnline(username, password, syncCode, doctorName);
+        const result = await DB.connectSync();
+        if (!result.connected) throw new Error('Server sinkronisasi tidak dapat dihubungi.');
+      } else {
+        const name = doctorName || user.name;
+        sessionStorage.setItem('simrs_user', JSON.stringify({
+          username, name, role: user.role,
+          poli: user.role === 'Dokter' ? DB.DOCTOR_POLI[name] : (user.poli || ''),
+          loginAt: new Date().toISOString(),
+        }));
+        sessionStorage.removeItem('simrs_session_token');
+      }
+      localStorage.removeItem('simrs_user');
+      window.location.href = 'pages/dashboard.html';
+    } catch (error) {
+      sessionStorage.removeItem('simrs_user');
+      sessionStorage.removeItem('simrs_session_token');
+      pendingDoctorLogin = null;
+      document.getElementById('doctorChooseStep').style.display = 'none';
+      document.getElementById('loginCredentials').style.display = 'block';
+      showLoginError(`Login/sinkronisasi gagal: ${error.message}`);
+    }
+  }
+
+  async function continueAsDoctor() {
+    const doctorName = document.getElementById('doctorChooser').value;
+    if (!pendingDoctorLogin) return;
+    await finishLogin('dokter', USERS.dokter, pendingDoctorLogin.password, pendingDoctorLogin.syncCode, doctorName);
   }
 
   async function doLogin() {
     const u = document.getElementById('username').value.trim();
     const p = document.getElementById('password').value;
-    const syncToken = document.getElementById('syncToken').value.trim();
+    const syncCode = document.getElementById('syncToken').value.trim();
     const err = document.getElementById('loginError');
 
     const user = USERS[u];
@@ -633,24 +664,15 @@
       return;
     }
     err.style.display = 'none';
-    if (syncToken) {
-      try {
-        await DB.connectSync(syncToken);
-      } catch (error) {
-        err.style.display = 'flex';
-        err.textContent = `Koneksi sinkronisasi gagal: ${error.message}`;
-        return;
-      }
-    }
     if (user.role === 'Dokter') {
+      pendingDoctorLogin = { password: p, syncCode };
+      err.style.display = 'none';
       document.getElementById('loginCredentials').style.display = 'none';
       document.getElementById('doctorChooseStep').style.display = 'block';
       return;
     }
-    // sessionStorage isolates each tab so three demo tabs can use different roles.
-    sessionStorage.setItem('simrs_user', JSON.stringify({ username:u, name:user.name, role:user.role, loginAt: new Date().toISOString() }));
-    localStorage.removeItem('simrs_user');
-    window.location.href = 'pages/dashboard.html';
+    err.style.display = 'none';
+    await finishLogin(u, user, p, syncCode);
   }
 
   document.addEventListener('keypress', e => {

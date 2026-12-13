@@ -161,14 +161,14 @@
   function populatePasien() {
     const sel = document.getElementById('fPasien');
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
-      DB.getPasien().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
+      DB.visiblePatients().map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
   }
 
   function loadKunjungan() {
     const pid = document.getElementById('fPasien').value;
     const sel = document.getElementById('fKunjungan');
     sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-      DB.getKunjungan().filter(k => k.pasienId === pid)
+      DB.visibleVisits().filter(k => k.pasienId === pid)
         .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli}</option>`).join('');
   }
 
@@ -176,7 +176,7 @@
     const q  = document.getElementById('searchInput').value.toLowerCase();
     const kt = document.getElementById('filterKategori').value;
     const st = document.getElementById('filterStatus').value;
-    return DB.getTindakan().filter(t => {
+    return DB.visibleRecords('tindakan').filter(t => {
       const p = DB.findPasien(t.pasienId);
       return (!q || p?.nama?.toLowerCase().includes(q) || t.namaTindakan?.toLowerCase().includes(q) || t.dokter?.toLowerCase().includes(q))
           && (!kt || t.kategori === kt)
@@ -266,7 +266,7 @@
   function editTindakan(id) {
     populatePasien();
     const t = DB.getTindakan().find(x => x.id === id);
-    if (!t) return;
+    if (!t || !DB.canManageClinicalRecord(t, 'tindakan')) { showToast('Tindakan ini berada di luar penugasan Anda.', 'warning'); return; }
     document.getElementById('editId').value = t.id;
     document.getElementById('fPasien').value = t.pasienId; loadKunjungan();
     document.getElementById('fKunjungan').value = t.kunjunganId;

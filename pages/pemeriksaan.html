@@ -164,9 +164,7 @@
 
   function populatePasien() {
     const sel = document.getElementById('fPasien');
-    const user = DB.currentUser();
-    const patients = DB.getPasien().filter(p => user.role !== 'Dokter' ||
-      DB.getKunjungan().some(k => k.pasienId === p.id && DB.isCurrentDoctorVisit(k.id)));
+    const patients = DB.visiblePatients();
     sel.innerHTML = '<option value="">-- Pilih Pasien --</option>' +
       patients.map(p => `<option value="${p.id}">[${p.noRM}] ${p.nama}</option>`).join('');
   }
@@ -175,15 +173,14 @@
     const pid = document.getElementById('fPasien').value;
     const sel = document.getElementById('fKunjungan');
     sel.innerHTML = '<option value="">-- Pilih Kunjungan --</option>' +
-      DB.getKunjungan().filter(k => k.pasienId === pid &&
-        (DB.currentUser().role !== 'Dokter' || DB.isCurrentDoctorVisit(k.id)))
+      DB.visibleVisits().filter(k => k.pasienId === pid)
         .map(k => `<option value="${k.id}">${formatDate(k.tanggal)} – ${k.poli} (${k.dokter})</option>`).join('');
   }
 
   function getFiltered() {
     const q  = document.getElementById('searchInput').value.toLowerCase();
     const dt = document.getElementById('filterDate').value;
-    return DB.getPemeriksaan().filter(x => {
+    return DB.visibleRecords('pemeriksaan').filter(x => {
       const p = DB.findPasien(x.pasienId);
       return (!q || p?.nama?.toLowerCase().includes(q) || x.tanggal?.includes(q))
           && (!dt || x.tanggal === dt);
@@ -204,6 +201,7 @@
       tbody.innerHTML = page.map(x => {
         const p = DB.findPasien(x.pasienId);
         const canManage = DB.canManageClinicalRecord(x, 'pemeriksaan');
+        const isDoctor = DB.currentUser().role === 'Dokter';
         const imtVal = x.beratBadan && x.tinggiBadan ? (x.beratBadan / ((x.tinggiBadan/100)**2)).toFixed(1) : '-';
         return `<tr>
           <td class="text-sm">${formatDate(x.tanggal)}</td>
@@ -216,7 +214,7 @@
           <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" class="text-sm">${x.keluhanUtama||'-'}</td>
           <td><div class="d-flex gap-8">
             <button class="btn btn-sm" style="background:#e0f2fe;color:#0284c7" onclick="showDetail('${x.id}')">👁</button>
-            ${canManage ? `<button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="navigate('diagnosis.html',{pasienId:'${x.pasienId}',kunjunganId:'${x.kunjunganId||''}'})" title="Lanjut ke Diagnosis">🔬</button>
+            ${canManage ? `${isDoctor ? `<button class="btn btn-sm" style="background:#ede9fe;color:#5b21b6" onclick="navigate('diagnosis.html',{pasienId:'${x.pasienId}',kunjunganId:'${x.kunjunganId||''}'})" title="Lanjut ke Diagnosis">🔬</button>` : ''}
             <button class="btn btn-warning btn-sm" onclick="editPemeriksaan('${x.id}')">✏️</button>
             <button class="btn btn-danger btn-sm" onclick="hapus('${x.id}')">🗑</button>` : '<span class="text-sm text-muted">Hanya lihat</span>'}
           </div></td>
@@ -323,6 +321,7 @@
 
   function showDetail(id) {
     const x = DB.getPemeriksaan().find(e => e.id === id);
+    if (!x || !DB.canAccessClinicalRecord(x, 'pemeriksaan')) { showToast('Catatan pemeriksaan ini bukan bagian dari poli atau penugasan Anda.', 'warning'); return; }
     const p = DB.findPasien(x.pasienId);
     const imt = x.beratBadan && x.tinggiBadan ? (x.beratBadan / ((x.tinggiBadan/100)**2)).toFixed(1) : '-';
     const imtStatus = imt === '-' ? '' : imt < 18.5 ? '(Kurus)' : imt < 25 ? '(Normal)' : imt < 30 ? '(Gemuk)' : '(Obesitas)';

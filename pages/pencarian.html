@@ -169,12 +169,12 @@
 
     // Search Pasien
     if (currentFilter === 'semua' || currentFilter === 'pasien') {
-      DB.getPasien().filter(p =>
+      DB.visiblePatients().filter(p =>
         p.nama?.toLowerCase().includes(ql) || p.noRM?.toLowerCase().includes(ql) ||
         p.nik?.toLowerCase().includes(ql) || p.alamat?.toLowerCase().includes(ql) ||
         p.pekerjaan?.toLowerCase().includes(ql)
       ).forEach(p => {
-        const kCount = DB.getKunjungan().filter(k => k.pasienId === p.id).length;
+        const kCount = DB.visibleVisits().filter(k => k.pasienId === p.id).length;
         results.push({ type:'pasien', data:p, kCount });
         totalFound++;
       });
@@ -182,7 +182,7 @@
 
     // Search Kunjungan
     if (currentFilter === 'semua' || currentFilter === 'kunjungan') {
-      DB.getKunjungan().filter(k =>
+      DB.visibleVisits().filter(k =>
         k.poli?.toLowerCase().includes(ql) || k.dokter?.toLowerCase().includes(ql) ||
         k.keluhan?.toLowerCase().includes(ql)
       ).forEach(k => {
@@ -193,7 +193,7 @@
 
     // Search Diagnosis
     if (currentFilter === 'semua' || currentFilter === 'diagnosis') {
-      DB.getDiagnosis().filter(d =>
+      DB.visibleRecords('diagnosis').filter(d =>
         d.kodeICD?.toLowerCase().includes(ql) || d.namaDiagnosis?.toLowerCase().includes(ql) ||
         d.catatan?.toLowerCase().includes(ql)
       ).forEach(d => {
@@ -204,7 +204,7 @@
 
     // Search Tindakan
     if (currentFilter === 'semua' || currentFilter === 'tindakan') {
-      DB.getTindakan().filter(t =>
+      DB.visibleRecords('tindakan').filter(t =>
         t.namaTindakan?.toLowerCase().includes(ql) || t.kategori?.toLowerCase().includes(ql) ||
         t.keterangan?.toLowerCase().includes(ql)
       ).forEach(t => {
@@ -282,13 +282,14 @@
 
   function showPasienDetail(id) {
     if (!id) return;
+    if (!DB.canAccessPatient(id)) { showToast('Data pasien berada di luar poli atau penugasan Anda.', 'warning'); return; }
     const p = DB.findPasien(id);
     if (!p) return;
     const color = avatarColor(p.nama);
-    const kunjungan = DB.getKunjungan().filter(k => k.pasienId === id);
-    const diagnoses = DB.getDiagnosis().filter(d => d.pasienId === id);
-    const tindakans = DB.getTindakan().filter(t => t.pasienId === id);
-    const resumes   = DB.getResume().filter(r => r.pasienId === id);
+    const kunjungan = DB.visibleVisits().filter(k => k.pasienId === id);
+    const diagnoses = DB.visibleRecords('diagnosis').filter(d => d.pasienId === id);
+    const tindakans = DB.visibleRecords('tindakan').filter(t => t.pasienId === id);
+    const resumes   = DB.visibleRecords('resume').filter(r => r.pasienId === id);
 
     document.getElementById('detailBody').innerHTML = `
       <div style="text-align:center;margin-bottom:24px">
