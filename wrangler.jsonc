@@ -6,6 +6,14 @@
   "build": {
     "command": "node build-pages.mjs"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "simrs-rme-data",
+      "database_id": "02efc87f-dacd-4518-81ae-5391c5926e9b",
+      "migrations_dir": "migrations"
+    }
+  ],
   "assets": {
     "directory": "./dist/",
     "binding": "ASSETS",
