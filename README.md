@@ -207,7 +207,7 @@ Aplikasi antarmuka dibuat menggunakan **HTML, CSS, dan JavaScript** tanpa framew
 | Nama | NRP | Kontribusi |
 |---|---:|---|
 | Andhika Rastra Negara | 5049231115 | Frontend dan logika inti |
-| MR Hasina Bibi Husen | 5049231058 | Frontend dan modul kunjungan |
+
 | Innez Agnelia Aysa Putri Indraswari | 5049231060 | UI/UX dan modul pemeriksaan |
 | Gilbertha Farah Ormanda | 5049231069 | Modul diagnosis dan resep |
 | Faiz Arrafi K | 5049231118 | Laporan, pengujian, dan dokumentasi |
